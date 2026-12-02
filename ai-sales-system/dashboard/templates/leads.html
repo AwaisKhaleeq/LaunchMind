@@ -2,40 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Leads — ConvoSol SDR</title>
+<title>Leads | LaunchMind</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 <style>
-  :root{--bg:#0a0b0f;--bg2:#13141a;--bg3:#1a1c25;--border:#2a2d3e;--accent:#6c63ff;--accent2:#00d4ff;--success:#00e5a0;--warning:#ffb347;--danger:#ff4757;--text:#e8eaf6;--text2:#9095b0;--text3:#5a5f7a;}
-  *{margin:0;padding:0;box-sizing:border-box;}
-  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
-  nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;height:60px;gap:32px;position:sticky;top:0;z-index:100;}
-  .nav-brand{font-size:18px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-  nav a{color:var(--text2);text-decoration:none;font-size:14px;font-weight:500;padding:6px 12px;border-radius:8px;transition:all .2s;}
-  nav a:hover,nav a.active{color:var(--text);background:var(--bg3);}
   .container{max-width:1400px;margin:0 auto;padding:24px;}
   .page-title{font-size:24px;font-weight:700;margin-bottom:20px;}
   .filters{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
   .filter-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);font-size:13px;cursor:pointer;text-decoration:none;transition:all .2s;}
-  .filter-btn:hover,.filter-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .filter-btn:hover,.filter-btn.active{background:var(--accent);color:var(--jet);border-color:var(--accent);}
   .card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
   .search-bar{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:center;}
   .search-bar input{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-size:14px;font-family:'Inter',sans-serif;width:300px;outline:none;}
   .search-bar input:focus{border-color:var(--accent);}
   table{width:100%;border-collapse:collapse;}
   th{font-size:12px;color:var(--text3);font-weight:500;text-align:left;padding:10px 16px;border-bottom:1px solid var(--border);}
-  td{padding:12px 16px;font-size:13px;border-bottom:1px solid rgba(42,45,62,.5);vertical-align:middle;}
+  td{padding:12px 16px;font-size:13px;border-bottom:1px solid var(--line);vertical-align:middle;}
   tr:last-child td{border-bottom:none;}
-  tr:hover td{background:rgba(108,99,255,.04);}
+  tr:hover td{background:rgba(0,229,255,.04);}
   td a{color:var(--accent);text-decoration:none;font-weight:500;}
   td a:hover{text-decoration:underline;}
   .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;}
-  .badge-new{background:rgba(108,99,255,.15);color:var(--accent);}
-  .badge-contacted{background:rgba(0,212,255,.15);color:var(--accent2);}
-  .badge-replied{background:rgba(255,179,71,.15);color:var(--warning);}
-  .badge-meeting_booked{background:rgba(0,229,160,.15);color:var(--success);}
-  .badge-closed_won{background:rgba(0,229,160,.2);color:var(--success);}
-  .badge-closed_lost{background:rgba(255,71,87,.1);color:var(--danger);}
-  .badge-cold,.badge-researched{background:rgba(108,99,255,.1);color:var(--text3);}
+  .badge-new{background:rgba(0,229,255,.15);color:var(--accent);}
+  .badge-contacted{background:rgba(0,229,255,.15);color:var(--accent2);}
+  .badge-replied{background:rgba(0,229,255,.15);color:var(--warning);}
+  .badge-meeting_booked{background:rgba(0,229,255,.15);color:var(--success);}
+  .badge-closed_won{background:rgba(0,229,255,.2);color:var(--success);}
+  .badge-closed_lost{background:rgba(255,128,149,.1);color:var(--danger);}
+  .badge-cold,.badge-researched{background:rgba(0,229,255,.1);color:var(--text3);}
   .score-wrap{display:flex;align-items:center;gap:6px;}
   .score-num{font-size:12px;font-weight:600;color:var(--text2);}
   .score-bar-mini{display:flex;gap:2px;}
@@ -45,13 +39,8 @@
   .no-contact{color:var(--text3);font-size:13px;}
 </style>
 </head>
-<body>
-<nav>
-  <div class="nav-brand">🤖 ConvoSol SDR</div>
-  <a href="/">Dashboard</a><a href="/pipeline">Pipeline</a>
-  <a href="/leads" class="active">Leads</a>
-  <a href="/products">Products</a><a href="/logs">Logs</a>
-</nav>
+<body class="with-side">
+{% include '_sidebar.html' %}
 <div class="container">
   <div class="page-title">All Leads</div>
   <div class="filters">
@@ -62,7 +51,7 @@
   </div>
   <div class="card">
     <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="🔍 Search company, email, industry..." oninput="filterTable()">
+      <input type="text" id="searchInput" placeholder="Search company, email, industry..." oninput="filterTable()">
       <span style="color:var(--text3);font-size:13px">{{ leads|length }} leads</span>
     </div>
     <table id="leadsTable">
@@ -77,8 +66,8 @@
         <td style="color:var(--text2)">{{ lead.industry or '—' }}</td>
         <td style="color:var(--text3)">{{ lead.city or '—' }}</td>
         <td>
-          {% if lead.email %}<span class="has-email" title="{{ lead.email }}">✉</span>{% endif %}
-          {% if lead.phone %}<span class="has-wa" title="{{ lead.phone }}">📱</span>{% endif %}
+          {% if lead.email %}<span class="has-email" title="{{ lead.email }}"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg></span>{% endif %}
+          {% if lead.phone %}<span class="has-wa" title="{{ lead.phone }}"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>{% endif %}
           {% if not lead.email and not lead.phone %}<span class="no-contact">—</span>{% endif %}
         </td>
         <td>
@@ -97,7 +86,7 @@
       </tr>
       {% endfor %}
       {% if not leads %}
-      <tr><td colspan="9" style="text-align:center;color:var(--text3);padding:40px">No leads found. Run the CLI to scrape leads!</td></tr>
+      <tr><td colspan="9" style="text-align:center;color:var(--text3);padding:40px">No leads found. Start a campaign to find some.</td></tr>
       {% endif %}
     </table>
   </div>

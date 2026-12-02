@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Launch room | LaunchMind</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='launch.css') }}">
+</head>
+<body class="with-side">
+{% include '_sidebar.html' %}
+
+<main class="room">
+    <header class="room-head">
+        <h1>Launch room</h1>
+        <button type="button" class="btn btn-quiet" id="new-run" hidden>New run</button>
+    </header>
+
+    <!-- Start a run -->
+    <section id="composer" class="composer" aria-labelledby="composer-title">
+        <form id="launch-form" class="panel" novalidate>
+            <h2 id="composer-title">What should the team launch?</h2>
+            <label for="idea">Startup idea</label>
+            <textarea id="idea" rows="4" maxlength="{{ max_idea }}" aria-describedby="idea-help idea-error"
+                      placeholder="Example: Calorient, an app that tracks calories from a photo of your meal"></textarea>
+            <p class="help" id="idea-help">Say what it does and who it is for. QA flags any link you did not mention here.</p>
+            <p class="field-error" id="idea-error" role="alert"></p>
+
+            <fieldset class="modes">
+                <legend>Run type</legend>
+                <label class="mode">
+                    <input type="radio" name="mode" value="demo" checked>
+                    <span><strong>Demo</strong>Sample answers. Nothing leaves this computer.</span>
+                </label>
+                <label class="mode">
+                    <input type="radio" name="mode" value="live">
+                    <span><strong>Live</strong>Real AI, GitHub, Slack and email.</span>
+                </label>
+            </fieldset>
+            <button type="submit" class="btn btn-main" id="start">Start demo run</button>
+        </form>
+
+        <section class="box" aria-labelledby="conn-title">
+            <div class="box-head">
+                <h2 id="conn-title">Connections</h2>
+                <button type="button" class="btn btn-quiet" id="check">Check now</button>
+            </div>
+            <ul class="conn" id="conn-list"></ul>
+            <p class="help">A check posts nothing. Keys are read from <code>ai-sales-system/.env</code> and never shown here.</p>
+        </section>
+    </section>
+
+    <!-- Watch a run -->
+    <section id="run" hidden>
+        <div class="run-bar">
+            <div class="run-what">
+                <p id="run-idea"></p>
+                <p class="help" id="run-meta"></p>
+            </div>
+            <span class="chip" id="run-status"></span>
+            <button type="button" class="btn btn-danger" id="stop" hidden>Stop run</button>
+        </div>
+        <p class="sr-only" role="status" id="announce"></p>
+        <div class="notice" id="run-notice" hidden></div>
+
+        <ol class="team panel" id="team" aria-label="Agents"></ol>
+
+        <ul class="delivery" id="delivery" aria-label="What reached the outside world"></ul>
+
+        <div class="work">
+            <section class="box feed-box" aria-labelledby="feed-title">
+                <div class="box-head"><h2 id="feed-title">Activity</h2><span class="help" id="feed-count"></span></div>
+                <ol class="feed" id="feed" tabindex="0" aria-label="Activity, oldest first"></ol>
+            </section>
+
+            <section class="box out-box" aria-label="Results">
+                <div class="tabs" role="tablist" aria-label="Results">
+                    <button type="button" role="tab" id="t-page" aria-controls="p-page" aria-selected="true">Landing page</button>
+                    <button type="button" role="tab" id="t-spec" aria-controls="p-spec" aria-selected="false" tabindex="-1">Product spec</button>
+                    <button type="button" role="tab" id="t-copy" aria-controls="p-copy" aria-selected="false" tabindex="-1">Marketing</button>
+                    <button type="button" role="tab" id="t-qa" aria-controls="p-qa" aria-selected="false" tabindex="-1">QA report</button>
+                    <button type="button" role="tab" id="t-log" aria-controls="p-log" aria-selected="false" tabindex="-1">Raw log</button>
+                </div>
+                <div class="pane" role="tabpanel" id="p-page" aria-labelledby="t-page"></div>
+                <div class="pane" role="tabpanel" id="p-spec" aria-labelledby="t-spec" hidden></div>
+                <div class="pane" role="tabpanel" id="p-copy" aria-labelledby="t-copy" hidden></div>
+                <div class="pane" role="tabpanel" id="p-qa" aria-labelledby="t-qa" hidden></div>
+                <div class="pane" role="tabpanel" id="p-log" aria-labelledby="t-log" hidden></div>
+            </section>
+        </div>
+    </section>
+
+    <section class="box history" aria-labelledby="history-title">
+        <div class="box-head"><h2 id="history-title">Past runs</h2></div>
+        <ul id="history"></ul>
+    </section>
+</main>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Start a live run?</h2>
+    <p>This uses your real accounts. It will:</p>
+    <ul class="plain">
+        <li>use AI credit</li>
+        <li>open an issue and a pull request on your GitHub repo (a second pull request if QA asks for changes)</li>
+        <li>post to <strong>#launches</strong> on Slack twice</li>
+        <li>send one email to your own address, before QA has reviewed it</li>
+    </ul>
+    <p class="help">Anything without a key is skipped.</p>
+    <ul class="conn" id="confirm-conn"></ul>
+    <label class="override" id="override-row" hidden><input type="checkbox" id="override"> Run anyway. The failed connections will not work.</label>
+    <p class="field-error" id="confirm-error" role="alert"></p>
+    <div class="dialog-actions">
+        <button type="button" class="btn btn-quiet" id="confirm-no">Cancel</button>
+        <button type="button" class="btn btn-main" id="confirm-yes" disabled>Start live run</button>
+    </div>
+</dialog>
+
+<script src="{{ url_for('static', filename='launch.js') }}"></script>
+</body>
+</html>

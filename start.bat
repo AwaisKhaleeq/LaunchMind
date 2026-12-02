@@ -23,7 +23,7 @@ if /i "%~1"=="live" goto live
 echo.
 echo  ================ LaunchMind ================
 echo   [1] Run agents - DEMO (safe, nothing sent)
-echo   [2] Open sales dashboard
+echo   [2] Open web UI (launch room + sales)
 echo   [3] Run agents - LIVE (real GitHub PR + Slack)
 echo   [0] Exit
 echo  ============================================
@@ -57,7 +57,7 @@ echo  Dashboard starting in a new window. Close that window to stop it.
 start "LaunchMind Dashboard" "%PY%" ai-sales-system\dashboard\app.py
 timeout /t 3 /nobreak >nul 2>&1
 :openonly
-start "" "http://localhost:5000"
+start "" "http://localhost:5000/launch"
 goto menu
 
 :next

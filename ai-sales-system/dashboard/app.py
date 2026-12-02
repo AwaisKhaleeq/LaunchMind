@@ -10,6 +10,8 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import launch_runs  # first: it must see the environment before config.py loads .env
+
 import json, threading, queue, time
 from datetime import datetime
 from flask import Flask, render_template, jsonify, request, redirect, url_for, Response, stream_with_context
@@ -23,6 +25,7 @@ from agents.planner_agent import generate_campaign_blueprint
 from config import DASHBOARD_PORT, DASHBOARD_HOST, MIN_FIT_SCORE
 
 app = Flask(__name__)
+app.register_blueprint(launch_runs.bp)
 
 # ── Global state for background job ────────────────────────────
 _job_status = {
@@ -382,58 +385,6 @@ def api_save_gmail():
     import config
     config.GMAIL_ADDRESS = gmail_addr
     return jsonify({"ok": True})
-
-
-@app.route("/api/config", methods=["GET"])
-def api_get_config():
-    """Retrieve editable config values."""
-    import config
-    return jsonify({
-        "GMAIL_ADDRESS": getattr(config, "GMAIL_ADDRESS", ""),
-        "GMAIL_APP_PASSWORD": getattr(config, "GMAIL_APP_PASSWORD", ""),
-        "PRIMARY_AI": getattr(config, "PRIMARY_AI", "gemini"),
-        "APOLLO_API_KEY": getattr(config, "APOLLO_API_KEY", ""),
-        "RAPIDAPI_KEY": getattr(config, "RAPIDAPI_KEY", ""),
-        "APIFY_API_KEY": getattr(config, "APIFY_API_KEY", ""),
-        "BUSINESS_NAME": getattr(config, "BUSINESS_NAME", ""),
-        "FOUNDER_NAME": getattr(config, "FOUNDER_NAME", "")
-    })
-
-
-@app.route("/api/config", methods=["POST"])
-def api_save_config():
-    """Save config values directly to config.py."""
-    data = request.get_json()
-    config_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.py")
-    
-    with open(config_path, "r", encoding="utf-8") as f:
-        content = f.read()
-        
-    import re
-    # Helper to replace string vars
-    def update_var(var_name, val):
-        nonlocal content
-        # Matches: VAR_NAME = "something" or VAR_NAME='something'
-        pattern = rf'({var_name}\s*=\s*)(["\'])(.*?)\2'
-        if re.search(pattern, content):
-            content = re.sub(pattern, rf'\1"{val}"', content)
-        else:
-            # Append if not found
-            content += f'\n{var_name} = "{val}"\n'
-
-    if "GMAIL_ADDRESS" in data: update_var("GMAIL_ADDRESS", data["GMAIL_ADDRESS"])
-    if "GMAIL_APP_PASSWORD" in data: update_var("GMAIL_APP_PASSWORD", data["GMAIL_APP_PASSWORD"])
-    if "PRIMARY_AI" in data: update_var("PRIMARY_AI", data["PRIMARY_AI"])
-    if "APOLLO_API_KEY" in data: update_var("APOLLO_API_KEY", data["APOLLO_API_KEY"])
-    if "RAPIDAPI_KEY" in data: update_var("RAPIDAPI_KEY", data["RAPIDAPI_KEY"])
-    if "APIFY_API_KEY" in data: update_var("APIFY_API_KEY", data["APIFY_API_KEY"])
-    if "BUSINESS_NAME" in data: update_var("BUSINESS_NAME", data["BUSINESS_NAME"])
-    if "FOUNDER_NAME" in data: update_var("FOUNDER_NAME", data["FOUNDER_NAME"])
-    
-    with open(config_path, "w", encoding="utf-8") as f:
-        f.write(content)
-        
-    return jsonify({"ok": True, "message": "Config updated successfully. Requires app restart to apply globally."})
 
 
 @app.route("/api/inbox", methods=["GET"])

@@ -85,6 +85,7 @@ Return ONLY valid JSON. Be specific and concrete, not generic."""
         context = f"Startup Idea: {idea}\nFocus: {focus}"
 
         spec = self._generate_spec(context)
+        self.context, self.spec = context, spec  # needed by revise()
 
         print(f"   ✅ Value Proposition: {spec.get('value_proposition', '')[:80]}...")
         print(f"   ✅ {len(spec.get('personas', []))} Personas | {len(spec.get('features', []))} Features | {len(spec.get('user_stories', []))} User Stories")
@@ -100,7 +101,9 @@ Return ONLY valid JSON. Be specific and concrete, not generic."""
     def revise(self, feedback: str) -> dict:
         """Revise the product spec based on CEO feedback."""
         print(f"\n🔄 [PRODUCT AGENT] Revising spec based on CEO feedback: {feedback}")
-        context = f"Revise and improve the product spec for ConvoSol AI Sales OS.\nFeedback: {feedback}\nMake it more specific, add concrete numbers and details."
-        spec = self._generate_spec(context)
+        spec = self._generate_spec(
+            f"{self.context}\n\nYour previous spec was rejected:\n{json.dumps(self.spec, indent=2)}\n\n"
+            f"Feedback: {feedback}\nRevise the spec to fix this. Keep to the same startup idea and do not invent statistics.")
+        self.spec = spec
         print(f"   ✅ Spec revised successfully.")
         return spec

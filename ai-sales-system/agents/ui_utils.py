@@ -10,6 +10,15 @@ from rich.box import ROUNDED
 
 console = Console()
 
+# web_runner.py sets this to receive every step as data: event_hook(kind, **data)
+event_hook = None
+
+
+def _emit(kind, **data):
+    if event_hook:
+        event_hook(kind, **data)
+
+
 AGENT_COLORS = {
     "ceo": "bold cyan",
     "product": "bold magenta",
@@ -31,11 +40,13 @@ def print_banner():
 
 def print_step(agent, activity):
     """Prints a step with a spinner."""
+    _emit("step", agent=agent, text=activity)
     color = AGENT_COLORS.get(agent.lower(), "white")
     console.print(f"[{color}]●[/{color}] [bold white]{agent.upper()}:[/bold white] {activity}...")
 
 def print_message(from_agent, to_agent, msg_type, payload):
     """Prints a message in a beautiful panel."""
+    _emit("message", sender=from_agent, to=to_agent, type=msg_type, payload=payload)
     from_color = AGENT_COLORS.get(from_agent.lower(), "white")
     to_color = AGENT_COLORS.get(to_agent.lower(), "white")
     
@@ -61,6 +72,7 @@ def print_message(from_agent, to_agent, msg_type, payload):
 
 def print_agent_thought(agent, thought):
     """Prints an agent's internal reasoning/thought process."""
+    _emit("thought", agent=agent, text=thought)
     color = AGENT_COLORS.get(agent.lower(), "white")
     console.print(f"\n[italic {color}]🗨️ {agent.upper()} Reasoning: {thought}[/italic {color}]")
 
@@ -74,6 +86,7 @@ def typing_print(text, style="white", speed=0.005):
 
 def print_status_update(message, style="green"):
     """Prints a success or status update."""
+    _emit("status", text=message)
     console.print(f"\n[bold {style}]✨ {message}[/bold {style}]")
 
 def show_spinner(text, duration=2):

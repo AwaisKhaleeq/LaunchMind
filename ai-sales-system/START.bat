@@ -20,7 +20,7 @@ echo.
 echo    OPEN YOUR BROWSER: http://localhost:5000
 echo    Press Ctrl+C to stop
 echo.
-start "" "http://localhost:5000"
+start "" "http://localhost:5000/launch"
 "%PY%" dashboard\app.py
 pause
 exit /b 0

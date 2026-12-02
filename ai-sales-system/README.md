@@ -111,6 +111,8 @@ python mas_main.py
 
 **Demo mode** (no API keys; no GitHub, Slack or email calls): `python main.py --demo`
 
+**Launch room (web UI):** run `start.bat` and choose 2, or open http://localhost:5000/launch once the dashboard is running. Start a Demo or Live run, follow every agent, preview the results and stop a run. Run history is stored in `data/runs/`.
+
 **Sales dashboard:** double-click `START.bat`, or run `python dashboard/app.py` after `python -c "from database import init_db; init_db()"`, then open http://localhost:5000
 
 You will be prompted to enter a startup idea. The system will then autonomously:
