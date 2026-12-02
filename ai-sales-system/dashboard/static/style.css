@@ -419,3 +419,24 @@ input:checked + .slider:before {
     .agent-status-bar { flex-direction: column; }
     .table-container { overflow-x: auto; }
 }
+
+/* ─── INBOX ─── */
+.inbox-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; margin-bottom: 1rem; }
+.inbox-head .btn-launch { flex-shrink: 0; }
+.inbox-note, .inbox-sub { color: var(--muted); font-size: 0.85rem; }
+.inbox-status { min-height: 1.5rem; margin-bottom: 0.5rem; font-size: 0.9rem; }
+.inbox-status.bad { color: var(--fail); font-weight: 600; }
+.inbox-line { max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leads-table td.inbox-empty { text-align: center; color: var(--muted); padding: 3rem; }
+.inbox-btn { width: auto; min-height: 44px; padding: 0 1rem; font-size: 0.85rem; white-space: nowrap; }
+#reply-modal { margin: auto; width: calc(100% - 32px); max-width: 640px; background: var(--amethyst); color: var(--text); border: 1px solid var(--cyan); border-radius: var(--radius); padding: 1.5rem; }
+#reply-modal::backdrop { background: rgba(5, 5, 5, 0.8); }
+#reply-modal label { display: block; margin: 1rem 0 0.4rem; font-size: 0.9rem; font-weight: 600; }
+#reply-modal textarea { width: 100%; resize: vertical; padding: 0.9rem; border-radius: 8px; background: var(--jet); color: var(--text); border: 1px solid var(--line); font-size: 1rem; line-height: 1.5; }
+#reply-thread { max-height: 260px; overflow-y: auto; margin-top: 0.75rem; display: grid; gap: 0.5rem; }
+.reply-msg { background: rgba(5, 5, 5, 0.4); border-radius: 8px; padding: 0.8rem 1rem; }
+.reply-msg p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.4rem; font-size: 0.92rem; }
+.draft { max-width: 520px; max-height: 220px; overflow-y: auto; margin-bottom: 0.6rem; }
+.reply-actions { display: flex; gap: 0.75rem; }
+.reply-actions .btn-launch { padding: 0.75rem; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .inbox-head { flex-direction: column; } }

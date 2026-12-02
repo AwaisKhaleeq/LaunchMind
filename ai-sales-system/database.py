@@ -76,6 +76,20 @@ def init_db():
         FOREIGN KEY (lead_id) REFERENCES leads(id)
     )""")
 
+    # ── Replies from leads (filled by inbox_agent) ───────────────
+    c.execute("""
+    CREATE TABLE IF NOT EXISTS replies (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        lead_id     INTEGER NOT NULL,
+        message_id  TEXT NOT NULL,
+        subject     TEXT,
+        body        TEXT,
+        received_at TEXT NOT NULL,
+        answered_at TEXT,
+        UNIQUE (lead_id, message_id),
+        FOREIGN KEY (lead_id) REFERENCES leads(id)
+    )""")
+
     # ── Follow-ups ──────────────────────────────────────────────
     c.execute("""
     CREATE TABLE IF NOT EXISTS followups (
@@ -313,6 +327,13 @@ def get_due_followups() -> list[dict]:
     """).fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
+
+def save_followup_draft(followup_id: int, message: str):
+    conn = get_conn()
+    conn.execute("UPDATE followups SET message=? WHERE id=?", (message, followup_id))
+    conn.commit()
+    conn.close()
 
 
 def mark_followup_done(followup_id: int):

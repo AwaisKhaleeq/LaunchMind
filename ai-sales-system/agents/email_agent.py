@@ -8,7 +8,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import smtplib, json
+import html, smtplib, json
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from agents.ai_router import ai_call
@@ -184,29 +184,31 @@ Reply with ONLY a number 1-10.
 # Gmail Sender
 # ───────────────────────────────────────────────────────────────
 
-def send_gmail(to_email: str, subject: str, body: str) -> bool:
+def send_gmail(to_email: str, subject: str, body: str, headers: dict = None) -> bool:
     """Send email via Gmail SMTP using App Password."""
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
         msg["From"] = f"{GMAIL_SENDER_NAME} <{GMAIL_ADDRESS}>"
         msg["To"] = to_email
+        for name, value in (headers or {}).items():
+            msg[name] = value
 
         # Plain text
         text_part = MIMEText(body, "plain", "utf-8")
 
         # HTML version with nice formatting
-        html_body = body.replace("\n", "<br>")
-        html = f"""
+        html_body = html.escape(body, quote=False).replace("\n", "<br>")
+        html_page = f"""
 <html><body style="font-family: Arial, sans-serif; font-size: 15px; color: #222; max-width: 600px;">
 {html_body}
 </body></html>"""
-        html_part = MIMEText(html, "html", "utf-8")
+        html_part = MIMEText(html_page, "html", "utf-8")
 
         msg.attach(text_part)
         msg.attach(html_part)
 
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as server:
             server.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
             server.sendmail(GMAIL_ADDRESS, to_email, msg.as_string())
 
@@ -222,9 +224,11 @@ def send_gmail(to_email: str, subject: str, body: str) -> bool:
 # Main Email Outreach
 # ───────────────────────────────────────────────────────────────
 
-def send_outreach_email(lead_id: int, product_info: dict = None, is_followup: bool = False, attempt: int = 1) -> bool:
+def send_outreach_email(lead_id: int, product_info: dict = None, is_followup: bool = False, attempt: int = 1,
+                        draft: tuple = None) -> bool:
     """
     Full pipeline: write personalized email → evaluate → send → log.
+    draft: an approved (subject, body) that is sent as it is.
     """
     lead = get_lead(lead_id)
     if not lead:
@@ -245,7 +249,7 @@ def send_outreach_email(lead_id: int, product_info: dict = None, is_followup: bo
             pass
 
     # Write email
-    subject, body = write_cold_email(lead, research, product_info, is_followup, attempt)
+    subject, body = draft or write_cold_email(lead, research, product_info, is_followup, attempt)
 
     # Self-evaluate (only for first email, not follow-ups)
     if not is_followup:

@@ -193,9 +193,11 @@
                 <h2>Auto-Follow-Ups <span style="font-size: 1rem; color: var(--accent-blue); background: rgba(0,229,255,0.1); padding: 4px 8px; border-radius: 6px; margin-left:10px;" id="followup-count">0 Due</span></h2>
                 <div style="display: flex; gap: 1rem;">
                     <button class="btn-launch secondary" style="padding: 0.5rem 1rem; font-size: 0.8rem; width: auto;" onclick="refreshFollowups()">Refresh</button>
-                    <button class="btn-launch" style="padding: 0.5rem 1rem; font-size: 0.8rem; width: auto;" onclick="dispatchFollowups()">Approve & Dispatch All</button>
+                    <button class="btn-launch" style="padding: 0.5rem 1rem; font-size: 0.8rem; width: auto;" id="followup-send" onclick="dispatchFollowups()">Approve and send all</button>
                 </div>
             </div>
+            <p class="inbox-note">A draft is sent exactly as shown. Follow-ups without a draft are written by the AI when they are sent.</p>
+            <p class="inbox-status" id="followup-status" role="status"></p>
 
             <div class="glass-card" style="padding: 0;">
                 <div class="table-container">
@@ -205,7 +207,7 @@
                                 <th>Target Lead</th>
                                 <th>Channel</th>
                                 <th>Scheduled For</th>
-                                <th>Draft Preview</th>
+                                <th>Message</th>
                             </tr>
                         </thead>
                         <tbody id="followups-tbody">
@@ -222,50 +224,37 @@
 
         <!-- ─── TAB 2.2: SMART INBOX ─── -->
         <div id="tab-inbox" class="tab-pane">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-                <h2>Smart Inbox <span style="font-size: 1rem; color: var(--accent-pink); background: rgba(0,229,255,0.1); padding: 4px 8px; border-radius: 6px; margin-left: 10px;" id="inbox-count">0 Unread</span></h2>
+            <div class="inbox-head">
                 <div>
-                    <button class="btn-launch" style="padding: 0.5rem 1rem; font-size: 0.8rem; width: auto;" onclick="refreshInbox()">Sync Inboxes</button>
+                    <h2>Replies from leads <span class="badge badge-new" id="inbox-count"></span></h2>
+                    <p class="inbox-note">Sync looks in your Gmail inbox for replies from leads you have emailed. It opens no other mail and marks nothing as read.</p>
                 </div>
+                <button class="btn-launch" id="inbox-sync" style="padding: 0.75rem 1.25rem; width: auto;" onclick="syncInbox()">Sync inbox</button>
             </div>
-            
+            <p class="inbox-status" id="inbox-status" role="status"></p>
+
             <div class="glass-card" style="padding: 0;">
                 <div class="table-container">
                     <table class="leads-table">
                         <thead>
-                            <tr>
-                                <th>Client Name</th>
-                                <th>Channel</th>
-                                <th>Preview</th>
-                                <th>Sentiment</th>
-                                <th>Action</th>
-                            </tr>
+                            <tr><th>Lead</th><th>Latest reply</th><th>Received</th><th>Status</th><th><span class="sr-only">Action</span></th></tr>
                         </thead>
-                        <tbody id="inbox-tbody">
-                            <!-- Populated via JS -->
-                            <tr>
-                                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 3rem;">
-                                     Inbox is clear. No new replies from leads.
-                                </td>
-                            </tr>
-                        </tbody>
+                        <tbody id="inbox-tbody"></tbody>
                     </table>
                 </div>
             </div>
-            
-            <!-- Quick Reply Modal (Hidden by default) -->
-            <div id="reply-modal" style="display:none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 100; align-items: center; justify-content: center;">
-                <div class="glass-card" style="width: 600px; max-width: 90%; position: relative;">
-                    <button onclick="document.getElementById('reply-modal').style.display='none'" style="position: absolute; right: 1rem; top: 1rem; background: none; border: none; color: white; cursor:pointer;" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-                    <h3 style="margin-bottom: 1rem;">Draft Quick Reply <span style="color:var(--text-muted); font-size:0.8rem;" id="reply-lead-name"></span></h3>
-                    <textarea id="reply-text" style="width: 100%; height: 150px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; padding: 1rem; color: white; resize: none; margin-bottom: 1rem; font-family: 'JetBrains Mono', monospace;" placeholder="AI is drafting your reply..."></textarea>
-                    
-                    <div style="display: flex; gap: 1rem;">
-                        <button class="btn-launch secondary" style="flex:1;" onclick="document.getElementById('reply-modal').style.display='none'">Cancel</button>
-                        <button class="btn-launch" style="flex:2;" onclick="sendReply()">Send Reply</button>
-                    </div>
+
+            <dialog id="reply-modal" aria-labelledby="reply-title">
+                <h3 id="reply-title"></h3>
+                <div id="reply-thread"></div>
+                <label for="reply-text">Your reply</label>
+                <textarea id="reply-text" rows="9"></textarea>
+                <p class="inbox-status bad" id="reply-error" role="alert"></p>
+                <div class="reply-actions">
+                    <button class="btn-launch secondary" onclick="document.getElementById('reply-modal').close()">Cancel</button>
+                    <button class="btn-launch" id="reply-send" onclick="sendReply()"></button>
                 </div>
-            </div>
+            </dialog>
         </div>
 
         <!-- ─── TAB 3: AGENT ROSTER & LIVE TRACKER ─── -->
@@ -572,58 +561,121 @@
     });
 
     // ─── INBOX LOGIC ──────────────────────────────────────────
-    async function refreshInbox() {
+    // Emails come from outside, so they are only ever inserted as text
+    let replyLead = null;
+
+    function node(tag, text, cls) {
+        const n = document.createElement(tag);
+        if (text) n.textContent = text;
+        if (cls) n.className = cls;
+        return n;
+    }
+
+    async function postJson(path, body) {
+        let res;
         try {
-            const res = await fetch('/api/inbox');
-            const data = await res.json();
-            const tbody = document.getElementById('inbox-tbody');
-            
-            if(data.length === 0) {
-                document.getElementById('inbox-count').innerText = `0 Unread`;
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 3rem;">Inbox is clear. No new replies from leads.</td></tr>`;
-                return;
-            }
-            
-            document.getElementById('inbox-count').innerText = `${data.length} Unread`;
-            
-            let html = '';
-            data.forEach(lead => {
-                html += `
-                <tr>
-                    <td>
-                        <strong style="color: white;">${lead.name || 'Unknown'}</strong><br>
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">${lead.company}</span>
-                    </td>
-                    <td><span style="background: rgba(0,229,255,0.1); color: var(--accent-blue); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem;">Email</span></td>
-                    <td><div style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); font-size: 0.85rem;">[Automated fetch pending] ... I'd like to schedule a call...</div></td>
-                    <td><span style="background: rgba(0,229,255,0.1); color: var(--accent-green); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem;">Positive</span></td>
-                    <td>
-                        <button onclick="openReplyModal('${lead.name || lead.company}')" style="background: rgba(255,255,255,0.1); border: 1px solid var(--border); color: white; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; text-decoration: none; font-size: 0.8rem;">Reply</button>
-                    </td>
-                </tr>`;
+            res = await fetch('/api/' + path, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-LaunchMind': '1'},
+                body: JSON.stringify(body || {})
             });
-            tbody.innerHTML = html;
-        } catch (err) {
-            console.error(err);
+        } catch (e) { throw new Error('The dashboard is not answering. Is its window still open?'); }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'The dashboard answered with HTTP ' + res.status + '.');
+        return data;
+    }
+
+    function inboxStatus(text, bad) {
+        const el = document.getElementById('inbox-status');
+        el.textContent = text;
+        el.classList.toggle('bad', !!bad);
+    }
+
+    async function refreshInbox() {
+        const tbody = document.getElementById('inbox-tbody');
+        let leads;
+        try { leads = await (await fetch('/api/inbox')).json(); }
+        catch (e) { inboxStatus('The inbox could not be loaded.', true); return; }
+
+        document.getElementById('inbox-count').textContent = leads.filter(l => l.waiting).length + ' waiting';
+        if (!leads.length) {
+            const td = node('td', 'No replies yet. Leads appear here after they answer an email you sent.', 'inbox-empty');
+            td.colSpan = 5;
+            const tr = node('tr');
+            tr.append(td);
+            tbody.replaceChildren(tr);
+            return;
         }
+        tbody.replaceChildren(...leads.map(lead => {
+            const last = lead.messages[lead.messages.length - 1];
+            const tr = node('tr'), who = node('td'), what = node('td'), action = node('td');
+            who.append(node('strong', lead.name || lead.company), node('div', lead.name ? lead.company : lead.email, 'inbox-sub'));
+            what.append(node('div', last ? last.subject || '(no subject)' : 'Marked as replied by hand', 'inbox-line'),
+                        node('div', last ? last.body : 'No email from this lead was found.', 'inbox-line inbox-sub'));
+            const state = !last ? 'No email' : lead.waiting ? 'Waiting' : 'Answered';
+            const status = node('td');
+            status.append(node('span', state, 'badge' + (lead.waiting ? ' badge-new' : '')));
+            const btn = node('button', last ? 'Read and reply' : 'Write', 'btn-launch secondary inbox-btn');
+            btn.disabled = !lead.email;
+            if (!lead.email) btn.title = 'This lead has no email address';
+            btn.onclick = () => openReplyModal(lead);
+            action.append(btn);
+            tr.append(who, what, node('td', last ? new Date(last.received_at).toLocaleString() : '', 'inbox-sub'), status, action);
+            return tr;
+        }));
     }
-    
-    function openReplyModal(name) {
-        document.getElementById('reply-lead-name').innerText = `to ${name}`;
-        
-        // Fetch founder name from settings dynamically or fallback
-        const founder = document.getElementById('cfg-founder') ? document.getElementById('cfg-founder').value : 'Awais';
-        
-        document.getElementById('reply-text').value = "Hi " + name + ",\n\nThanks for getting back to us. I'd be happy to schedule a quick 10-minute discovery call to discuss how ConvoSol can automate your workflow.\n\nPlease pick a time here: https://calendly.com/convosol\n\nBest,\n" + founder;
-        document.getElementById('reply-modal').style.display = 'flex';
+
+    async function syncInbox() {
+        const btn = document.getElementById('inbox-sync');
+        btn.disabled = true;
+        inboxStatus('Checking Gmail...');
+        try {
+            const { new: n } = await postJson('inbox/sync');
+            inboxStatus(n ? n + (n === 1 ? ' new reply.' : ' new replies.') : 'No new replies.');
+            await refreshInbox();
+        } catch (e) { inboxStatus(e.message, true); }
+        btn.disabled = false;
     }
-    
-    function sendReply() {
-        document.getElementById('reply-text').value = "Sending...";
-        setTimeout(() => {
-            document.getElementById('reply-modal').style.display = 'none';
-            alert("Reply queued for sending via AI Agent!");
-        }, 800);
+
+    function openReplyModal(lead) {
+        replyLead = lead;
+        document.getElementById('reply-title').textContent = 'Reply to ' + (lead.name || lead.company);
+        document.getElementById('reply-thread').replaceChildren(...lead.messages.map(m => {
+            const box = node('div', '', 'reply-msg');
+            box.append(node('strong', m.subject || '(no subject)'), node('div', new Date(m.received_at).toLocaleString(), 'inbox-sub'), node('p', m.body));
+            return box;
+        }));
+        document.getElementById('reply-text').value = lead.template;
+        document.getElementById('reply-error').textContent = '';
+        const send = document.getElementById('reply-send');
+        send.disabled = false;
+        send.textContent = 'Send to ' + lead.email;
+        document.getElementById('reply-modal').showModal();
+        const box = document.getElementById('reply-text');
+        box.focus();
+        box.setSelectionRange(lead.template.indexOf('\n\n') + 2, lead.template.indexOf('\n\n') + 2);
+    }
+
+    async function sendReply() {
+        const lead = replyLead, send = document.getElementById('reply-send'), error = document.getElementById('reply-error');
+        const text = document.getElementById('reply-text').value;
+        error.textContent = '';
+        if (!text.trim() || text.trim() === lead.template.trim()) {
+            error.textContent = 'Write your message first.';
+            return;
+        }
+        send.disabled = true;
+        send.textContent = 'Sending...';
+        try {
+            const { to } = await postJson('inbox/' + lead.id + '/reply', { text });
+            document.getElementById('reply-modal').close();
+            inboxStatus('Reply sent to ' + to + '.');
+            refreshInbox();
+        } catch (e) {
+            error.textContent = e.message;  // the text stays in the box
+            send.disabled = false;
+            send.textContent = 'Send to ' + lead.email;
+        }
     }
 
     // ─── AUTO-FOLLOW-UPS LOGIC ─────────────────────────────
@@ -632,46 +684,79 @@
             const res = await fetch('/api/followups/due');
             const data = await res.json();
             const tbody = document.getElementById('followups-tbody');
-            
+            followupsDue = data.length;
+            disarmFollowups();
+            document.getElementById('followup-count').innerText = `${data.length} Due`;
+
             if(data.length === 0) {
-                document.getElementById('followup-count').innerText = `0 Due`;
                 tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 3rem;">No follow-ups due at this time.</td></tr>`;
                 return;
             }
-            
-            document.getElementById('followup-count').innerText = `${data.length} Due`;
-            
-            let html = '';
-            data.forEach(fu => {
-                let p = '';
-                if(fu.channel === 'email') p = '<span style="background: rgba(0,229,255,0.1); color: var(--accent-blue); padding: 2px 6px; border-radius: 4px; font-size: 0.7rem;">Email</span>';
-                else p = '<span style="background: rgba(0,229,255,0.1); color: var(--accent-green); padding: 2px 6px; border-radius: 4px; font-size: 0.7rem;">WhatsApp</span>';
 
-                html += `
-                <tr>
-                    <td>
-                        <strong style="color: white;">${fu.name || 'Unknown'}</strong><br>
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">${fu.company}</span>
-                    </td>
-                    <td>${p}</td>
-                    <td style="color: var(--text-muted); font-size: 0.85rem;">${new Date(fu.scheduled_at).toLocaleString()}</td>
-                    <td><div style="max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); font-size: 0.85rem;">[AI Generated Check-in Draft] Just floating this to the top of your inbox...</div></td>
-                </tr>`;
-            });
-            tbody.innerHTML = html;
+            tbody.replaceChildren(...data.map(fu => {
+                const tr = node('tr'), who = node('td'), channel = node('td'), message = node('td');
+                who.append(node('strong', fu.name || fu.company), node('div', fu.name ? fu.company : '', 'inbox-sub'));
+                channel.append(node('span', fu.channel === 'email' ? 'Email' : 'WhatsApp', 'badge badge-new'));
+                showDraft(message, fu);
+                tr.append(who, channel, node('td', new Date(fu.scheduled_at).toLocaleString(), 'inbox-sub'), message);
+                return tr;
+            }));
         } catch (err) {
-            console.error(err);
+            followupStatus('Follow-ups could not be loaded.', true);
         }
     }
 
-    async function dispatchFollowups() {
-        try {
-            await fetch('/api/followups/run', {method: 'POST'});
-            alert('Follow-ups dispatch initiated! Check Campaign agents for progress.');
-            switchTab('tab-team');
-        } catch (e) {
-            console.error(e);
+    let followupsDue = 0;
+
+    function followupStatus(text, bad) {
+        const el = document.getElementById('followup-status');
+        el.textContent = text;
+        el.classList.toggle('bad', !!bad);
+    }
+
+    function showDraft(cell, fu) {
+        const btn = node('button', fu.draft ? 'Write again' : 'Write draft', 'btn-launch secondary inbox-btn');
+        btn.onclick = async () => {
+            btn.disabled = true;
+            btn.textContent = 'Writing...';
+            followupStatus('');
+            try { fu.draft = (await postJson('followups/' + fu.id + '/draft')).draft; }
+            catch (e) { followupStatus(e.message, true); }
+            showDraft(cell, fu);
+        };
+        const parts = [btn];
+        if (fu.draft) {
+            const box = node('div', '', 'reply-msg draft');
+            if (fu.draft.subject) box.append(node('strong', fu.draft.subject));
+            box.append(node('p', fu.draft.body));
+            parts.unshift(box);
         }
+        cell.replaceChildren(...parts);
+    }
+
+    function disarmFollowups() {
+        const btn = document.getElementById('followup-send');
+        btn.dataset.armed = '';
+        btn.textContent = 'Approve and send all';
+        btn.disabled = !followupsDue;
+    }
+
+    // First click asks, second click sends
+    async function dispatchFollowups() {
+        const btn = document.getElementById('followup-send');
+        if (btn.dataset.armed !== '1') {
+            btn.dataset.armed = '1';
+            btn.textContent = 'Click again to send ' + followupsDue;
+            setTimeout(disarmFollowups, 5000);
+            return;
+        }
+        btn.disabled = true;
+        followupStatus('');
+        try {
+            startSSE();
+            await postJson('followups/run');
+            switchTab('tab-team');
+        } catch (e) { followupStatus(e.message, true); disarmFollowups(); }
     }
 
     // ─── CAMPAIGN ARCHIVES ────────────────────────────────────────

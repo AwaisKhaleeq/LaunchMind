@@ -211,7 +211,8 @@ def send_whatsapp_message(phone: str, message: str) -> bool:
 # ───────────────────────────────────────────────────────────────
 
 def send_whatsapp_outreach(lead_id: int, product_info: dict = None,
-                           is_followup: bool = False, attempt: int = 1) -> bool:
+                           is_followup: bool = False, attempt: int = 1,
+                           draft: str = None) -> bool:
     """Full pipeline: validate number → write message → send → log."""
     lead = get_lead(lead_id)
     if not lead:
@@ -240,7 +241,7 @@ def send_whatsapp_outreach(lead_id: int, product_info: dict = None,
             pass
 
     # Write message
-    message = write_whatsapp_message(lead, research, product_info, is_followup, attempt)
+    message = draft or write_whatsapp_message(lead, research, product_info, is_followup, attempt)
 
     # Send
     success = send_whatsapp_message(phone, message)

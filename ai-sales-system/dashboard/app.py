@@ -22,10 +22,19 @@ from database import (init_db, get_leads, get_lead, get_pipeline_stats, get_outr
                       insert_lead, get_max_lead_id, start_session, update_session, get_active_session, get_sessions)
 from agents.team_orchestrator import TeamOrchestrator
 from agents.planner_agent import generate_campaign_blueprint
+from agents import inbox_agent
 from config import DASHBOARD_PORT, DASHBOARD_HOST, MIN_FIT_SCORE
 
 app = Flask(__name__)
 app.register_blueprint(launch_runs.bp)
+
+
+@app.before_request
+def _protect_email_routes():
+    # These routes read and send email, so other websites must not reach them
+    if request.path.startswith(("/api/inbox", "/api/followups")):
+        launch_runs.local_only()
+
 
 # ── Global state for background job ────────────────────────────
 _job_status = {
@@ -295,7 +304,23 @@ def api_run_followups():
 @app.route("/api/followups/due", methods=["GET"])
 def api_get_due_followups():
     due = get_due_followups()
+    for fu in due:
+        fu["draft"] = json.loads(fu["message"]) if fu["message"] else None
     return jsonify(due)
+
+
+@app.route("/api/followups/<int:followup_id>/draft", methods=["POST"])
+def api_draft_followup(followup_id):
+    """Writes and stores the text. Nothing is sent."""
+    from agents.followup_agent import draft_followup
+    try:
+        draft = draft_followup(followup_id)
+    except Exception as e:
+        syslog("Followup", f"Draft failed: {type(e).__name__}", "error")
+        return jsonify({"ok": False, "error": "The AI could not write the draft. Try again."}), 502
+    if not draft:
+        return jsonify({"ok": False, "error": "This follow-up is no longer due."}), 404
+    return jsonify({"ok": True, "draft": draft})
 
 
 @app.route("/api/archives", methods=["GET"])
@@ -389,9 +414,27 @@ def api_save_gmail():
 
 @app.route("/api/inbox", methods=["GET"])
 def api_inbox():
-    """Fetch leads that have replied for the Smart Inbox."""
-    replied_leads = get_leads(status="replied", limit=50)
-    return jsonify(replied_leads)
+    """Leads that replied, with their stored messages. Does not contact Gmail."""
+    return jsonify([{**lead, "template": inbox_agent.reply_template(lead)} for lead in inbox_agent.get_inbox()])
+
+
+@app.route("/api/inbox/sync", methods=["POST"])
+def api_inbox_sync():
+    try:
+        return jsonify({"ok": True, "new": inbox_agent.sync_inbox()})
+    except inbox_agent.InboxError as e:
+        return jsonify({"ok": False, "error": str(e)}), 502
+
+
+@app.route("/api/inbox/<int:lead_id>/reply", methods=["POST"])
+def api_inbox_reply(lead_id):
+    text = str((request.get_json(silent=True) or {}).get("text") or "").strip()
+    if not text:
+        return jsonify({"ok": False, "error": "Write a message first."}), 400
+    try:
+        return jsonify({"ok": True, "to": inbox_agent.send_reply(lead_id, text)})
+    except inbox_agent.InboxError as e:
+        return jsonify({"ok": False, "error": str(e)}), 502
 
 
 @app.route("/api/brain/upload", methods=["POST"])

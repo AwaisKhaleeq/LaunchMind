@@ -10,12 +10,33 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import json
 from database import (get_due_followups, mark_followup_done, get_lead,
-                      update_lead, get_outreach, syslog, get_product)
-from agents.email_agent import send_outreach_email
-from agents.whatsapp_agent import send_whatsapp_outreach
+                      update_lead, get_outreach, syslog, get_product, save_followup_draft)
+from agents.email_agent import send_outreach_email, write_cold_email
+from agents.whatsapp_agent import send_whatsapp_outreach, write_whatsapp_message
 from config import MAX_FOLLOW_UPS
 from mcp.registry import mcp_registry
 import mcp.calendar_tool # Ensure tool is registered
+
+
+def draft_followup(followup_id: int) -> dict | None:
+    """Write the text of a due follow-up and store it. run_followups() sends exactly this text."""
+    fu = next((f for f in get_due_followups() if f["id"] == followup_id), None)
+    lead = get_lead(fu["lead_id"]) if fu else None
+    if not lead:
+        return None
+    try:
+        research = json.loads(lead.get("research") or "{}")
+    except ValueError:
+        research = {}
+    product = get_product(lead["product_id"]) if lead.get("product_id") else None
+    attempt = fu.get("attempt_number", 1)
+    if fu["channel"] == "email":
+        subject, body = write_cold_email(lead, research, product, True, attempt)
+    else:
+        subject, body = "", write_whatsapp_message(lead, research, product, True, attempt)
+    draft = {"subject": subject, "body": body}
+    save_followup_draft(followup_id, json.dumps(draft))
+    return draft
 
 
 def run_followups() -> dict:
@@ -68,10 +89,13 @@ def run_followups() -> dict:
         success = False
 
         try:
+            draft = json.loads(fu["message"]) if fu.get("message") else None
             if channel == "email":
-                success = send_outreach_email(lead_id, product_info, is_followup=True, attempt=attempt)
+                success = send_outreach_email(lead_id, product_info, is_followup=True, attempt=attempt,
+                                              draft=(draft["subject"], draft["body"]) if draft else None)
             elif channel == "whatsapp":
-                success = send_whatsapp_outreach(lead_id, product_info, is_followup=True, attempt=attempt)
+                success = send_whatsapp_outreach(lead_id, product_info, is_followup=True, attempt=attempt,
+                                                 draft=draft["body"] if draft else None)
         except Exception as e:
             syslog("Followup", f"Error sending follow-up to {company}: {e}", "error")
 

@@ -34,7 +34,7 @@ _active = {"id": None, "proc": None}
 
 
 @bp.before_request
-def _local_only():
+def local_only():
     """Another website open in the browser must not be able to start or read runs."""
     if urlparse("//" + request.host).hostname not in ("localhost", "127.0.0.1"):
         abort(403)

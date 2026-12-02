@@ -113,6 +113,8 @@ python mas_main.py
 
 **Launch room (web UI):** run `start.bat` and choose 2, or open http://localhost:5000/launch once the dashboard is running. Start a Demo or Live run, follow every agent, preview the results and stop a run. Run history is stored in `data/runs/`.
 
+**Inbox and follow-ups:** Sync inbox reads replies from leads you emailed (Gmail app password needed) and lets you answer them. Follow-ups can be drafted, checked and then sent.
+
 **Sales dashboard:** double-click `START.bat`, or run `python dashboard/app.py` after `python -c "from database import init_db; init_db()"`, then open http://localhost:5000
 
 You will be prompted to enter a startup idea. The system will then autonomously:
