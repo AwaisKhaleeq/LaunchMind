@@ -1,24 +1,32 @@
 @echo off
-title ZetaMize AI Sales System
+title ConvoSol AI Sales System
 color 0a
-echo.
-echo  ===============================================
-echo    ZetaMize AI Sales System ^| Starting...
-echo  ===============================================
-echo.
 cd /d "%~dp0"
-echo  [1/3] Checking Python...
-python --version
-echo.
+set PYTHONUTF8=1
+set "PY=.venv\Scripts\python.exe"
+
+echo  [1/3] Checking environment...
+if not exist "%PY%" python -m venv .venv
+if not exist "%PY%" goto fail
+"%PY%" -m pip install -q --disable-pip-version-check -r requirements.txt
+if errorlevel 1 goto fail
+
 echo  [2/3] Initializing database...
-python -c "import sys; sys.path.insert(0,'%~dp0'); from database import init_db; init_db()"
-echo.
+"%PY%" -c "from database import init_db; init_db()"
+if errorlevel 1 goto fail
+
 echo  [3/3] Starting Dashboard...
 echo.
-echo  -----------------------------------------------
 echo    OPEN YOUR BROWSER: http://localhost:5000
-echo  -----------------------------------------------
+echo    Press Ctrl+C to stop
 echo.
 start "" "http://localhost:5000"
-python dashboard\app.py
+"%PY%" dashboard\app.py
 pause
+exit /b 0
+
+:fail
+echo.
+echo  Setup failed. Make sure Python 3.10+ is installed and on PATH.
+pause
+exit /b 1

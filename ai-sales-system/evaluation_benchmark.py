@@ -21,7 +21,7 @@ from agents.message_bus import init_message_bus
 from agents.ui_utils import console
 
 TEST_IDEAS = [
-    "ZetaMize AI Sales OS - Automated B2B lead generation",
+    "ConvoSol AI Sales OS - Automated B2B lead generation",
     "EcoTrack - AI-powered carbon footprint tracker for SMEs",
     "EduPulse - Personalized AI tutoring for medical students",
     "SecureScan - Autonomous cybersecurity vulnerability scanner",

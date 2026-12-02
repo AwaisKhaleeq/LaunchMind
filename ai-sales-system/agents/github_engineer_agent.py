@@ -22,7 +22,7 @@ except ImportError:
 
 AGENT = "engineer"
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
-REPO = os.environ.get("GITHUB_REPO", "bilalaleem5/launchmind-zetamize")
+REPO = os.environ.get("GITHUB_REPO", "<your-username>/launchmind-convosol")
 
 
 from agents.ai_router import ai_call
@@ -69,10 +69,10 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
             print(f"❌ GitHub API Error (Create Issue): {r.text}")
             return "https://github.com/error"
 
-    def _github_commit(self, html_content: str) -> str:
+    def _github_commit(self, html_content: str) -> tuple[str, str]:
         if not GITHUB_TOKEN:
             print("⚠️ [ENGINEER] Warning: GITHUB_TOKEN not found in environment. Skipping real API call.")
-            return "https://github.com/simulated/pull/1"
+            return "https://github.com/simulated/pull/1", ""
 
         headers = {
             "Authorization": f"token {GITHUB_TOKEN}",
@@ -83,7 +83,7 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
         r = requests.get(f"https://api.github.com/repos/{REPO}/git/refs/heads/main", headers=headers)
         if r.status_code != 200:
             print(f"❌ GitHub API Error (Get Ref): {r.text}")
-            return "https://github.com/error"
+            return "https://github.com/error", ""
         base_sha = r.json()["object"]["sha"]
 
         # 2. Create new branch
@@ -95,7 +95,7 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
         )
         if r.status_code != 201:
             print(f"❌ GitHub API Error (Create Branch): {r.text}")
-            return "https://github.com/error"
+            return "https://github.com/error", ""
 
         # 3. Commit file
         content_b64 = base64.b64encode(html_content.encode("utf-8")).decode("utf-8")

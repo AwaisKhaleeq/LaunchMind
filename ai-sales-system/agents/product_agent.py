@@ -57,9 +57,9 @@ Return ONLY valid JSON. Be specific and concrete, not generic."""
         except Exception:
             # Fallback spec for the AI Sales OS idea
             return {
-                "value_proposition": "ZetaMize AI Sales OS autonomously finds leads, researches prospects, and sends hyper-personalized outreach so freelancers close deals without lifting a finger.",
+                "value_proposition": "ConvoSol AI Sales OS autonomously finds leads, researches prospects, and sends hyper-personalized outreach so freelancers close deals without lifting a finger.",
                 "personas": [
-                    {"name": "Bilal", "role": "Freelance AI Automation Developer", "pain_point": "Spends hours manually finding and emailing cold leads instead of building."},
+                    {"name": "Awais", "role": "Freelance AI Automation Developer", "pain_point": "Spends hours manually finding and emailing cold leads instead of building."},
                     {"name": "Sara", "role": "Solo SaaS Founder", "pain_point": "No time or budget for a dedicated SDR team."},
                     {"name": "Ahmed", "role": "Digital Agency Owner", "pain_point": "Inconsistent outreach pipeline causing revenue fluctuations."}
                 ],
@@ -100,7 +100,7 @@ Return ONLY valid JSON. Be specific and concrete, not generic."""
     def revise(self, feedback: str) -> dict:
         """Revise the product spec based on CEO feedback."""
         print(f"\n🔄 [PRODUCT AGENT] Revising spec based on CEO feedback: {feedback}")
-        context = f"Revise and improve the product spec for ZetaMize AI Sales OS.\nFeedback: {feedback}\nMake it more specific, add concrete numbers and details."
+        context = f"Revise and improve the product spec for ConvoSol AI Sales OS.\nFeedback: {feedback}\nMake it more specific, add concrete numbers and details."
         spec = self._generate_spec(context)
         print(f"   ✅ Spec revised successfully.")
         return spec

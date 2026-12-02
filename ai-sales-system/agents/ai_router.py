@@ -32,6 +32,21 @@ def _call_mock(prompt: str, system: str = "", temperature: float = 0.7) -> str:
             "ethics_score": 9,
             "ethics_justification": "Professional and transparent tone used."
         })
+    # These prompts embed the product spec, so they must be matched before "product".
+    if "frontend engineer" in p_lower:
+        return """<!DOCTYPE html>
+<html><head><title>Demo Landing Page</title></head>
+<body><h1>Automate your sales with AI</h1>
+<ul><li>Lead Gen</li><li>Cold Email</li><li>Analytics</li></ul>
+<button>Get Started</button></body></html>"""
+    if "marketing manager" in p_lower:
+        return json.dumps({
+            "tagline": "AI Sales OS - Your virtual SDR",
+            "description": "Finds and contacts leads automatically.",
+            "email_subject": "Automate your lead generation",
+            "email_body": "<p>Hi, your business could benefit from AI automation.</p>",
+            "social_posts": ["Meet your virtual SDR."]
+        })
     if "product" in p_lower:
         return json.dumps({
             "value_proposition": "Automate your sales with AI.",
@@ -110,8 +125,8 @@ def _call_openrouter(prompt: str, system: str = "", temperature: float = 0.7) ->
     headers = {
         "Authorization": f"Bearer {OPENROUTER_KEY}",
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://zetamize.com",
-        "X-Title": "ZetaMize AI Sales System",
+        "HTTP-Referer": "https://convosol.com",
+        "X-Title": "ConvoSol AI Sales System",
     }
     messages = []
     if system:

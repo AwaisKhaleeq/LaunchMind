@@ -14,7 +14,6 @@ from agents.github_engineer_agent import GitHubEngineerAgent
 from agents.slack_marketing_agent import SlackMarketingAgent
 from agents.qa_agent import QAAgent
 from agents.ui_utils import print_step, print_agent_thought, print_status_update
-import google.generativeai as genai
 import config
 
 import requests

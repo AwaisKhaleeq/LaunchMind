@@ -6,7 +6,7 @@ A **Multi-Agent System (MAS)** that autonomously runs a micro-startup launch: fr
 
 ## 💡 Startup Idea
 
-**ZetaMize AI Sales OS** — An autonomous AI agent platform that finds B2B leads, researches their websites, and sends personalized cold emails automatically. It replaces the traditional manual sales SDR (Sales Development Representative) pipeline with a team of AI workers.
+**ConvoSol AI Sales OS** — An autonomous AI agent platform that finds B2B leads, researches their websites, and sends personalized cold emails automatically. It replaces the traditional manual sales SDR (Sales Development Representative) pipeline with a team of AI workers.
 
 ---
 
@@ -72,12 +72,12 @@ The CEO reviews every major agent output using an LLM. If quality is insufficien
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone https://github.com/bilalaleem5/launchmind-zetamize
-cd launchmind-zetamize/ai-sales-system
+git clone https://github.com/<your-username>/launchmind-convosol
+cd launchmind-convosol/ai-sales-system
 pip install -r requirements.txt
 ```
 
-**Requirements:** `google-generativeai`, `requests`, `python-dotenv`, `rich`, `slack-sdk`
+**Requirements:** Python 3.10+; packages are listed in `requirements.txt`.
 
 ### 2. Configure Environment Variables
 
@@ -109,6 +109,10 @@ python main.py
 python mas_main.py
 ```
 
+**Demo mode** (no API keys; no GitHub, Slack or email calls): `python main.py --demo`
+
+**Sales dashboard:** double-click `START.bat`, or run `python dashboard/app.py` after `python -c "from database import init_db; init_db()"`, then open http://localhost:5000
+
 You will be prompted to enter a startup idea. The system will then autonomously:
 - Decompose the idea into tasks
 - Generate a product spec
@@ -130,7 +134,7 @@ You will be prompted to enter a startup idea. The system will then autonomously:
 
 ## 🔗 Relevant Links
 
-- **GitHub Repository**: [bilalaleem5/launchmind-zetamize](https://github.com/bilalaleem5/launchmind-zetamize)
+- **GitHub Repository**: [<your-username>/launchmind-convosol](https://github.com/<your-username>/launchmind-convosol)
 - **GitHub Pull Request**: Automatically generated when you run `mas_main.py` — visible in the repository's PR tab
 - **Slack Workspace**: Check the `#launches` channel for live deployment announcements
 
@@ -140,7 +144,7 @@ You will be prompted to enter a startup idea. The system will then autonomously:
 
 | Name | Role | Agent Owned |
 |------|------|-------------|
-| Bilal Aleem | Lead Developer & CEO Logic | `ceo_agent.py`, `message_bus.py`, `mas_main.py` |
+| Awais Khaleeq | Lead Developer & CEO Logic | `ceo_agent.py`, `message_bus.py`, `mas_main.py` |
 | *(Add team member)* | Product & QA | `product_agent.py`, `qa_agent.py` |
 | *(Add team member)* | Engineer & Marketing | `github_engineer_agent.py`, `slack_marketing_agent.py` |
 

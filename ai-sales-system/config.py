@@ -24,7 +24,8 @@ GROK_KEYS = [
 OPENROUTER_KEY = os.getenv("OPENROUTER_KEY", "your_openrouter_key_here")
 
 PRIMARY_AI = "openrouter"   # "gemini" | "grok" | "openrouter"
-USE_MOCK_AI = False           # Set to True for testing without API keys
+# Canned AI answers, no API keys needed. Turned on by `python main.py --demo`.
+USE_MOCK_AI = os.getenv("USE_MOCK_AI", "").lower() in ("1", "true", "yes")
 
 # ─── Scraping API Keys ────────────────────────────────────────
 APOLLO_API_KEY   = os.getenv("APOLLO_API_KEY", "your_apollo_key_here")
@@ -37,10 +38,10 @@ GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "your_app_password_here")
 GMAIL_SENDER_NAME  = "LaunchMind MAS"
 
 # ─── Business Info (AI Automation Mode) ───────────────────────
-BUSINESS_NAME = "ZetaMize"
+BUSINESS_NAME = "ConvoSol"
 BUSINESS_TYPE = "AI Automation Agency"
 BUSINESS_DESCRIPTION = """
-ZetaMize is an AI automation agency.
+ConvoSol is an AI automation agency.
 We help businesses automate repetitive tasks, streamline operations,
 and build AI-powered systems. Services include:
 - Custom AI chatbots & virtual assistants
@@ -50,9 +51,9 @@ and build AI-powered systems. Services include:
 - Data extraction and reporting automation
 """
 
-FOUNDER_NAME    = "Bilal"
-WEBSITE         = "https://zetamize.com"
-CALENDLY_LINK   = "https://calendly.com/zetamize"
+FOUNDER_NAME    = "Awais"
+WEBSITE         = "https://convosol.com"
+CALENDLY_LINK   = "https://calendly.com/convosol"
 
 # ─── Target Lead Criteria (AI Automation mode) ────────────────
 TARGET_INDUSTRIES = [

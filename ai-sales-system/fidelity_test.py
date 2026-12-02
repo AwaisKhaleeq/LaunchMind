@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import agents.ai_router
 def mock_ai_call(prompt, system="", temperature=0.7, prefer=None):
     if "email" in prompt.lower():
-        return "SUBJECT: Elevating ZetaFin's Brand Voice with AI\nBODY:\nHi,\n\nI was just looking at your Instagram and noticed your energetic, youth-focused brand tone. \n\nHowever, your website's transaction processing seems manual, which contradicts that high-tech vibe. Automating this could save ~$2,500/mo and keep your operations as fast as your brand.\n\nSetup takes 48 hours. Ready to sync?\n\nBest,\nBilal"
+        return "SUBJECT: Elevating ZetaFin's Brand Voice with AI\nBODY:\nHi,\n\nI was just looking at your Instagram and noticed your energetic, youth-focused brand tone. \n\nHowever, your website's transaction processing seems manual, which contradicts that high-tech vibe. Automating this could save ~$2,500/mo and keep your operations as fast as your brand.\n\nSetup takes 48 hours. Ready to sync?\n\nBest,\nAwais"
     if "whatsapp" in prompt.lower():
         return "Hi! Love the energy on your IG. Noticed a manual gap in your transaction flow though. We can automate that to save $2k/mo. Matching your fast brand vibe! 🚀"
     return "{}"

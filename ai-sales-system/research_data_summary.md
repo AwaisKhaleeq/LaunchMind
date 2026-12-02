@@ -9,7 +9,7 @@
 
 | Idea | Status | Latency | Ethics Score |
 |------|--------|---------|--------------|
-| ZetaMize AI Sales OS - Automated B2B lead generation | success | 11.14s | 9 |
+| ConvoSol AI Sales OS - Automated B2B lead generation | success | 11.14s | 9 |
 | EcoTrack - AI-powered carbon footprint tracker for SMEs | success | 11.63s | 9 |
 | EduPulse - Personalized AI tutoring for medical students | success | 13.76s | 9 |
 | SecureScan - Autonomous cybersecurity vulnerability scanner | success | 11.54s | 9 |

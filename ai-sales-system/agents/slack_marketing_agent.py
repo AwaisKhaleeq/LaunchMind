@@ -51,13 +51,16 @@ Return ONLY a valid JSON object."""
         except Exception:
             return {
                 "tagline": "Automate your sales pipeline effortlessly.",
-                "description": "ZetaMize AI Sales OS finds and emails leads automatically.",
+                "description": "ConvoSol AI Sales OS finds and emails leads automatically.",
                 "email_subject": "Automate your lead generation today",
                 "email_body": "<p>Hi there,</p><p>We can help you automate sales. Reply to book a call.</p>",
-                "social_posts": ["Just launched our new AI sales agent! #AI #Sales", "Stop manual prospecting.", "Try ZetaMize today."]
+                "social_posts": ["Just launched our new AI sales agent! #AI #Sales", "Stop manual prospecting.", "Try ConvoSol today."]
             }
 
-    def _send_email(self, subject: str, html_body: str, to_email: str):
+    def _send_email(self, subject: str, html_body: str, to_email: str) -> bool:
+        if config.GMAIL_APP_PASSWORD in ("", "your_app_password_here") or config.GMAIL_ADDRESS == "your_email@gmail.com":
+            print("⚠️ [MARKETING] Warning: Gmail is not configured. Skipping email.")
+            return False
         print(f"   📧 Sending real email to {to_email}...")
         try:
             msg = MIMEMultipart()
@@ -71,14 +74,16 @@ Return ONLY a valid JSON object."""
             server.sendmail(config.GMAIL_ADDRESS, to_email, msg.as_string())
             server.quit()
             print("   ✅ Email sent successfully.")
+            return True
         except Exception as e:
             print(f"   ❌ Email failed: {e}")
+            return False
 
-    def post_final_summary(self, summary_info: dict, pr_url: str):
+    def post_final_summary(self, summary_info: dict, pr_url: str) -> bool:
         """Used by CEO at the very end to post Block Kit message to Slack."""
         if not SLACK_TOKEN:
             print("⚠️ [MARKETING] Warning: SLACK_BOT_TOKEN not found. Skipping Slack post.")
-            return
+            return False
 
         tagline = summary_info.get("tagline", "New Launch")
         desc = f"We just finished a full MAS run for: {summary_info.get('startup', 'Unknown')}"
@@ -111,8 +116,10 @@ Return ONLY a valid JSON object."""
         )
         if r.status_code == 200 and r.json().get("ok"):
             print("   💬 Slack message posted successfully via Block Kit!")
+            return True
         else:
             print(f"   ❌ Slack API Error: {r.text}")
+            return False
 
     def run(self, spec: dict, pr_url: str = "") -> dict:
         print_step("marketing", "Launching Marketing Campaign")
@@ -122,16 +129,17 @@ Return ONLY a valid JSON object."""
         print_status_update("Marketing copy generated.")
 
         # Step 2: Send Email
-        self._send_email(
+        email_sent = self._send_email(
             subject=f"Exciting News: {copy.get('tagline')}",
             html_body=copy.get('email_body', ''),
-            to_email="sales.zetamize@gmail.com"
+            to_email=config.GMAIL_ADDRESS
         )
-        print_status_update("Email sent via Gmail SMTP.")
+        if email_sent:
+            print_status_update("Email sent via Gmail SMTP.")
 
         # Step 3: Post to Slack
-        self.post_final_summary(copy, pr_url)
-        print_status_update("Slack notification posted to #launches.")
+        if self.post_final_summary(copy, pr_url):
+            print_status_update("Slack notification posted to #launches.")
 
         # Return to CEO
         send_message(AGENT, "ceo", "result", copy)

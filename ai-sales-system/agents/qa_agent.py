@@ -9,7 +9,6 @@ import requests
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from agents.message_bus import send_message
-import google.generativeai as genai
 import config
 from agents.ui_utils import print_step, print_status_update
 
@@ -71,7 +70,7 @@ Return JSON ONLY:
 
     def _post_github_comment(self, pr_url: str, commit_sha: str, report: dict):
         try:
-            # pr_url looks like: https://github.com/bilalaleem5/launchmind-zetamize/pull/1
+            # pr_url looks like: https://github.com/<your-username>/launchmind-convosol/pull/1
             parts = pr_url.split("/")
             repo_owner = parts[3]
             repo_name = parts[4]

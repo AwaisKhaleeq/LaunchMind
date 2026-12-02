@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZetaMize AI Sales OS</title>
+    <title>ConvoSol AI Sales OS</title>
     <!-- Modern premium font -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -41,7 +41,7 @@
     <aside class="sidebar">
         <div class="brand">
             <div class="brand-icon">⚡</div>
-            ZetaMize OS
+            ConvoSol OS
         </div>
         
         <ul class="nav-links">
@@ -718,9 +718,9 @@
         document.getElementById('reply-lead-name').innerText = `to ${name}`;
         
         // Fetch founder name from settings dynamically or fallback
-        const founder = document.getElementById('cfg-founder') ? document.getElementById('cfg-founder').value : 'Bilal';
+        const founder = document.getElementById('cfg-founder') ? document.getElementById('cfg-founder').value : 'Awais';
         
-        document.getElementById('reply-text').value = "Hi " + name + ",\n\nThanks for getting back to us. I'd be happy to schedule a quick 10-minute discovery call to discuss how ZetaMize can automate your workflow.\n\nPlease pick a time here: https://calendly.com/zetamize\n\nBest,\n" + founder;
+        document.getElementById('reply-text').value = "Hi " + name + ",\n\nThanks for getting back to us. I'd be happy to schedule a quick 10-minute discovery call to discuss how ConvoSol can automate your workflow.\n\nPlease pick a time here: https://calendly.com/convosol\n\nBest,\n" + founder;
         document.getElementById('reply-modal').style.display = 'flex';
     }
     

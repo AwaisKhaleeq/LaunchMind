@@ -12,6 +12,14 @@ if sys.stdout.encoding != 'utf-8':
 
 from dotenv import load_dotenv
 
+# --demo: offline run. Must happen before the agents are imported, because they
+# read these at import time. load_dotenv() never overrides variables already set,
+# so blanking them here keeps the real .env credentials unused.
+if "--demo" in sys.argv:
+    os.environ["USE_MOCK_AI"] = "1"
+    for _var in ("GITHUB_TOKEN", "SLACK_BOT_TOKEN", "GMAIL_APP_PASSWORD"):
+        os.environ[_var] = ""
+
 from agents.message_bus import init_message_bus, print_full_message_log
 from agents.ceo_agent import CEOAgent
 from agents.ui_utils import print_banner, print_final_summary, console, show_spinner
@@ -30,7 +38,7 @@ def main():
     
     startup_idea = Prompt.ask(
         "[bold cyan]Enter your Startup Idea[/bold cyan]", 
-        default="ZetaMize AI Sales OS - Automated B2B lead generation and personalized outreach"
+        default="ConvoSol AI Sales OS - Automated B2B lead generation and personalized outreach"
     )
 
     # Initialize and run the Orchestrator

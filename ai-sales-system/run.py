@@ -16,7 +16,7 @@ from config import MIN_FIT_SCORE
 
 BANNER = """
 ╔══════════════════════════════════════════════════════════════╗
-║          🤖  AI SALES SYSTEM — ZetaMize SDR Bot              ║
+║          🤖  AI SALES SYSTEM — ConvoSol SDR Bot                ║
 ║          Autonomous Lead Gen → Outreach → Pipeline           ║
 ╚══════════════════════════════════════════════════════════════╝
 """
@@ -49,7 +49,7 @@ def print_menu():
 def choose_mode() -> tuple:
     """Let user choose between automation or product mode."""
     print("\n  MODE:")
-    print("  [1] AI Automation (ZetaMize services)")
+    print("  [1] AI Automation (ConvoSol services)")
     print("  [2] Product-specific leads")
     choice = input("  Choose mode (1/2): ").strip()
 
@@ -394,7 +394,7 @@ if __name__ == "__main__":
         print("✅ Email test passed!" if ok else "❌ Email test failed!")
     elif "--test-gemini" in sys.argv:
         from agents.ai_router import ai_call
-        r = ai_call("Say 'ZetaMize AI Sales System is live!'")
+        r = ai_call("Say 'ConvoSol AI Sales System is live!'")
         print(f"✅ AI Response: {r}")
     elif "--test-db" in sys.argv:
         init_db()

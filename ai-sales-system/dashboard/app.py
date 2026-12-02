@@ -16,7 +16,7 @@ from flask import Flask, render_template, jsonify, request, redirect, url_for, R
 
 from database import (init_db, get_leads, get_lead, get_pipeline_stats, get_outreach,
                       update_lead, update_deal_stage, get_system_logs, get_products,
-                      insert_product, get_followups_for_lead, syslog, get_conn,
+                      insert_product, get_followups_for_lead, get_due_followups, syslog, get_conn,
                       insert_lead, start_session, update_session, get_active_session, get_sessions)
 from agents.team_orchestrator import TeamOrchestrator
 from agents.planner_agent import generate_campaign_blueprint
@@ -473,7 +473,7 @@ def api_brain_files():
 if __name__ == "__main__":
     init_db()
     print(f"\n{'='*55}")
-    print(f"  🤖 ZetaMize AI Sales System — Dashboard")
+    print(f"  🤖 ConvoSol AI Sales System — Dashboard")
     print(f"  Open browser: http://localhost:{DASHBOARD_PORT}")
     print(f"{'='*55}\n")
     app.run(host=DASHBOARD_HOST, port=DASHBOARD_PORT, debug=False, threaded=True)

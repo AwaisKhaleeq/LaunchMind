@@ -323,7 +323,7 @@ def run_scraper(
 ) -> list[dict]:
     """
     Main scraping orchestrator.
-    mode: 'automation' (for ZetaMize AI automation) | 'product' (for specific product)
+    mode: 'automation' (for ConvoSol AI automation) | 'product' (for specific product)
     """
     all_leads = []
 

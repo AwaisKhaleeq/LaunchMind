@@ -89,7 +89,7 @@ def print_final_summary(results):
 
     table.add_row("Product", "Value Prop: " + results.get('product_spec', {}).get('value_proposition', 'N/A'))
     table.add_row("Engineer", f"GitHub PR Created: [link={results.get('engineer_result', {}).get('pr_url')}]View PR[/link]")
-    table.add_row("Marketing", "Email Sent & Slack Notification Posted")
+    table.add_row("Marketing", "Copy generated (see log above for email / Slack delivery)")
     table.add_row("QA", f"Verdict: {results.get('qa_result', {}).get('verdict', 'N/A').upper()}")
 
     console.print("\n")

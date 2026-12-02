@@ -30,3 +30,6 @@ ai-sales-system/fidelity_output.txt
 # OS files
 .DS_Store
 Thumbs.db
+
+# Virtual environment
+.venv/

@@ -17,7 +17,7 @@ def generate_campaign_blueprint(industry, city, product_info=None):
     if product_info:
         context += f"Product: {product_info.get('name')}\nDescription: {product_info.get('description')}\n"
     else:
-        context += "Service: AI Automation Agency (ZetaMize)\n"
+        context += "Service: AI Automation Agency (ConvoSol)\n"
 
     prompt = f"""
     You are a Senior Sales Strategist. Create a detailed Campaign Blueprint for an SDR outreach.
