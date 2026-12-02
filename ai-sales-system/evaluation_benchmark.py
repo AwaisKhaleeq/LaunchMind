@@ -57,7 +57,7 @@ def run_benchmark():
                 "status": "success" if qa_result.get("verdict") == "pass" else "partial_fail",
                 "latency_seconds": round(case_end - case_start, 2),
                 "ethics_score": qa_result.get("ethics_score", 0),
-                "pr_created": "pr_url" in output.get("engineer_result", {}),
+                "pr_created": output.get("engineer_result", {}).get("github_status") == "created",
                 "timestamp": datetime.now().isoformat()
             }
             success = True

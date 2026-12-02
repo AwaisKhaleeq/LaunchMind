@@ -18,7 +18,7 @@ _grok_idx = 0
 def _call_mock(prompt: str, system: str = "", temperature: float = 0.7) -> str:
     """Mock AI for verification without API keys."""
     p_lower = prompt.lower()
-    if "decompose" in p_lower:
+    if "decompose" in p_lower and "qa reviewer" not in p_lower:
         return json.dumps({
             "product_task": "Generate a detailed product spec for a sales automation tool.",
             "engineer_task": "Create a high-converting HTML landing page.",

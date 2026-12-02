@@ -625,7 +625,12 @@
             }
             
             if (ev.type === 'phase') {
-                if (ev.progress >= 100) {
+                if (ev.phase.startsWith('No leads') || ev.phase.startsWith('Error')) {
+                    appendLog({agent: 'SYSTEM', msg: '❌ Campaign stopped: ' + ev.phase, type: 'error'});
+                    const btn = document.getElementById('launchBtn');
+                    btn.disabled = false;
+                    btn.innerHTML = '🚀 IGNITE AI PIPELINE';
+                } else if (ev.progress >= 100) {
                     appendLog({agent: 'SYSTEM', msg: 'Campaign execution complete. Finalizing...', type: 'success'});
                     setTimeout(() => location.reload(), 3000);
                 }

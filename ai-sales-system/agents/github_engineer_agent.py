@@ -41,8 +41,9 @@ class GitHubEngineerAgent:
 Generate a complete, stunning, single-file HTML landing page (with embedded CSS in <style>).
 It must include:
 1. A hero section with the value proposition
-2. A features section
+2. A features section that includes EVERY feature from the spec, using the feature names
 3. A CTA button
+Do NOT invent links, testimonials, statistics or customers. Use href="#" for buttons.
 Modern, clean design (e.g., sans-serif fonts, good padding, nice colors).
 
 Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
@@ -56,7 +57,7 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
 
     def _create_github_issue(self, spec: dict) -> str:
         if not GITHUB_TOKEN:
-            return "https://github.com/simulated/issue/1"
+            return ""
         headers = {"Authorization": f"token {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
         issue_title = "Initial landing page"
         issue_body = f"Automatically generated issue to build the landing page according to the following specs:\n\n{json.dumps(spec, indent=2)}"
@@ -67,12 +68,12 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
             return url
         else:
             print(f"❌ GitHub API Error (Create Issue): {r.text}")
-            return "https://github.com/error"
+            return ""
 
     def _github_commit(self, html_content: str) -> tuple[str, str]:
         if not GITHUB_TOKEN:
             print("⚠️ [ENGINEER] Warning: GITHUB_TOKEN not found in environment. Skipping real API call.")
-            return "https://github.com/simulated/pull/1", ""
+            return "", ""
 
         headers = {
             "Authorization": f"token {GITHUB_TOKEN}",
@@ -83,7 +84,7 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
         r = requests.get(f"https://api.github.com/repos/{REPO}/git/refs/heads/main", headers=headers)
         if r.status_code != 200:
             print(f"❌ GitHub API Error (Get Ref): {r.text}")
-            return "https://github.com/error", ""
+            return "", ""
         base_sha = r.json()["object"]["sha"]
 
         # 2. Create new branch
@@ -95,7 +96,7 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
         )
         if r.status_code != 201:
             print(f"❌ GitHub API Error (Create Branch): {r.text}")
-            return "https://github.com/error", ""
+            return "", ""
 
         # 3. Commit file
         content_b64 = base64.b64encode(html_content.encode("utf-8")).decode("utf-8")
@@ -111,7 +112,7 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
         )
         if r.status_code not in [200, 201]:
             print(f"❌ GitHub API Error (Commit File): {r.text}")
-            return "https://github.com/error", ""
+            return "", ""
             
         commit_sha = r.json().get("commit", {}).get("sha", "")
 
@@ -129,7 +130,14 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
             return pr_url, commit_sha
         else:
             print(f"❌ GitHub API Error (Open PR): {r.text}")
-            return "https://github.com/error", ""
+            return "", ""
+
+    @staticmethod
+    def _status(pr_url: str) -> str:
+        """created | failed | skipped"""
+        if not GITHUB_TOKEN:
+            return "skipped"
+        return "created" if pr_url else "failed"
 
     def run(self, spec: dict) -> dict:
         print_step("engineer", "Building Startup Infrastructure")
@@ -152,12 +160,16 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
             "html": html,
             "pr_url": pr_url,
             "commit_sha": commit_sha,
-            "issue_url": issue_url
+            "issue_url": issue_url,
+            "issue_status": self._status(issue_url),
+            "github_status": self._status(pr_url)
         }
 
         # Send result back to CEO
         send_message(AGENT, "ceo", "result", result)
-        print(f"   ✅ Code shipped.")
+        print({"created": f"   ✅ Code shipped: {pr_url}",
+               "failed": "   ❌ Code NOT shipped: GitHub rejected the request (see above).",
+               "skipped": "   ⏭️ Code generated but not shipped (no GITHUB_TOKEN)."}[result["github_status"]])
         return result
 
     def revise(self, spec: dict, issues: list) -> dict:
@@ -172,6 +184,7 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
         result = {
             "html": html,
             "pr_url": pr_url,
-            "commit_sha": commit_sha
+            "commit_sha": commit_sha,
+            "github_status": self._status(pr_url)
         }
         return result

@@ -17,7 +17,7 @@ from flask import Flask, render_template, jsonify, request, redirect, url_for, R
 from database import (init_db, get_leads, get_lead, get_pipeline_stats, get_outreach,
                       update_lead, update_deal_stage, get_system_logs, get_products,
                       insert_product, get_followups_for_lead, get_due_followups, syslog, get_conn,
-                      insert_lead, start_session, update_session, get_active_session, get_sessions)
+                      insert_lead, get_max_lead_id, start_session, update_session, get_active_session, get_sessions)
 from agents.team_orchestrator import TeamOrchestrator
 from agents.planner_agent import generate_campaign_blueprint
 from config import DASHBOARD_PORT, DASHBOARD_HOST, MIN_FIT_SCORE
@@ -102,6 +102,7 @@ def _run_campaign(mode: str, industry: str, city: str, max_leads: int,
         # ── START TEAM ORCHESTRATOR ───────────────────────────
         # Starts Research and Outreach workers in background
         orchestrator = TeamOrchestrator(
+            after_id=get_max_lead_id(),
             mode=mode, 
             product_info=product_info,
             auto_email=auto_email,
@@ -123,25 +124,24 @@ def _run_campaign(mode: str, industry: str, city: str, max_leads: int,
         )
         _log(f"Scraper found {len(leads_raw)} potential leads", agent="Scraper")
         update_session(session_id, total_leads_found=len(leads_raw), current_step="processing")
-        
+
+        if not leads_raw:
+            orchestrator.stop()
+            update_session(session_id, status="completed", current_step="no leads found")
+            _log("No leads found, so there is nothing to do. The lead sources are blocked or "
+                 "have no API key. See System Logs for the reason per source.", "warning", "Scraper")
+            _set_phase("No leads found", progress=0)
+            return
+
         # Wait for agents to finish their work
-        # We poll the DB for any 'new' or 'researched' leads belonging to this session
         _log("Waiting for Research and Outreach agents to complete tasks...", agent="System")
         
         timeout = 600 # 10 minutes max wait
         start_time = time.time()
         while time.time() - start_time < timeout:
             _set_phase("Agents Working...", progress=50) # TBD: Better progress calculation
-            # Check if there are still leads to process
-            pending_research = get_leads(status="new", mode=mode, limit=1)
-            pending_outreach = get_leads(status="researched", mode=mode, limit=1)
-            
-            if not pending_research and not pending_outreach:
-                # Give it a few extra seconds to ensure everything is flushed
-                time.sleep(5)
-                if not get_leads(status="new", mode=mode, limit=1) and not get_leads(status="researched", mode=mode, limit=1):
-                    break
-            
+            if orchestrator.is_finished():
+                break
             time.sleep(5)
 
         orchestrator.stop()

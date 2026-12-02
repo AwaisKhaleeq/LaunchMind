@@ -15,12 +15,16 @@ from agents.whatsapp_agent import send_whatsapp_outreach
 from config import MIN_FIT_SCORE
 
 class TeamOrchestrator:
-    def __init__(self, mode="automation", product_info=None, auto_email=True, auto_wa=True, log_callback=None):
+    def __init__(self, mode="automation", product_info=None, auto_email=True, auto_wa=True, log_callback=None, after_id=0):
         self.mode = mode
         self.product_info = product_info
         self.auto_email = auto_email
         self.auto_wa = auto_wa
         self.log_callback = log_callback
+        self.after_id = after_id  # only touch leads created after this id (this campaign's)
+        self.research_done = set()  # each lead is attempted once, even if it fails
+        self.outreach_done = set()
+        self.outreach_busy = False
         self.running = False
         self.stop_event = threading.Event()
         
@@ -37,11 +41,25 @@ class TeamOrchestrator:
         if self.log_callback:
             self.log_callback(msg, level, agent)
 
+    def _pending_research(self):
+        leads = get_leads(status="new", mode=self.mode, limit=1000, after_id=self.after_id)
+        return [l for l in leads if l["id"] not in self.research_done]
+
+    def _pending_outreach(self):
+        leads = get_leads(status="researched", mode=self.mode, limit=1000, after_id=self.after_id)
+        return [l for l in leads if l["id"] not in self.outreach_done
+                and (l.get("fit_score") or 0) >= MIN_FIT_SCORE]
+
+    def is_finished(self) -> bool:
+        # Research first: a lead moves from "new" to "researched", never back.
+        return (not self._pending_research() and not self._pending_outreach()
+                and not self.outreach_busy)
+
     def research_worker(self):
         """Worker that picks up 'new' leads and researches them."""
         self._log("Research Agent started", agent="Research")
         while not self.stop_event.is_set():
-            leads = get_leads(status="new", mode=self.mode, limit=5)
+            leads = self._pending_research()[:5]
             if not leads:
                 time.sleep(2)
                 continue
@@ -57,6 +75,7 @@ class TeamOrchestrator:
                         self._log(f"Lead qualified: {lead['company']} ({result['fit_score']}/10)", agent="Research")
                 except Exception as e:
                     self._log(f"Research error for {lead['company']}: {e}", "error", "Research")
+                self.research_done.add(lead["id"])
             
             time.sleep(1)
 
@@ -64,9 +83,7 @@ class TeamOrchestrator:
         """Worker that picks up 'researched' leads and sends outreach."""
         self._log("Outreach Agent started", agent="Outreach")
         while not self.stop_event.is_set():
-            leads = get_leads(status="researched", mode=self.mode, limit=5)
-            # Only process leads with a valid fit score above threshold
-            target_leads = [l for l in leads if (l.get("fit_score") or 0) >= MIN_FIT_SCORE]
+            target_leads = self._pending_outreach()[:5]
             
             if not target_leads:
                 time.sleep(3)
@@ -74,6 +91,7 @@ class TeamOrchestrator:
 
             for lead in target_leads:
                 if self.stop_event.is_set(): break
+                self.outreach_busy = True
                 
                 # Email Outreach
                 if self.auto_email and lead.get("email"):
@@ -93,6 +111,9 @@ class TeamOrchestrator:
                     except Exception as e:
                         self._log(f"WhatsApp error for {lead['company']}: {e}", "error", "Outreach")
                 
+                self.outreach_done.add(lead["id"])
+                self.outreach_busy = False
+
                 # Update status if not already updated by agents
                 # (agents usually update status to 'contacted')
             

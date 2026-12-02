@@ -20,9 +20,9 @@ if "--demo" in sys.argv:
     for _var in ("GITHUB_TOKEN", "SLACK_BOT_TOKEN", "GMAIL_APP_PASSWORD"):
         os.environ[_var] = ""
 
-from agents.message_bus import init_message_bus, print_full_message_log
+from agents.message_bus import init_message_bus
 from agents.ceo_agent import CEOAgent
-from agents.ui_utils import print_banner, print_final_summary, console, show_spinner
+from agents.ui_utils import print_banner, print_final_summary, print_preflight, console, show_spinner
 
 # Load environment variables here (GITHUB_TOKEN, SLACK_BOT_TOKEN)
 load_dotenv()
@@ -33,8 +33,19 @@ def main():
     # Initialize the SQLite message bus database
     init_message_bus()
 
+    from rich.prompt import Confirm, Prompt
+
+    # Live runs: check the keys before spending AI credit or posting anything
+    if "--demo" not in sys.argv:
+        from agents.preflight import run_preflight, FAIL
+        checks = run_preflight()
+        print_preflight(checks)
+        if any(status == FAIL for status, _ in checks.values()):
+            if not Confirm.ask("[bold red]Some connections failed. Continue anyway?[/bold red]", default=False):
+                console.print("Stopped. Nothing was posted. Fix ai-sales-system/.env and run again.")
+                return
+
     # The startup idea to feed the CEO
-    from rich.prompt import Prompt
     
     startup_idea = Prompt.ask(
         "[bold cyan]Enter your Startup Idea[/bold cyan]", 
@@ -45,9 +56,6 @@ def main():
     ceo = CEOAgent()
     try:
         final_results = ceo.run(startup_idea)
-        
-        # Show final message log for evaluation
-        print_full_message_log()
         
         # Final Success Table
         print_final_summary(final_results)

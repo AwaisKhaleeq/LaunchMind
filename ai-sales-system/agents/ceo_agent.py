@@ -8,7 +8,7 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from agents.message_bus import send_message, get_messages, get_latest_message, print_full_message_log
+from agents.message_bus import send_message, get_messages, get_latest_message, print_full_message_log, start_run
 from agents.product_agent import ProductAgent
 from agents.github_engineer_agent import GitHubEngineerAgent
 from agents.slack_marketing_agent import SlackMarketingAgent
@@ -103,13 +103,15 @@ Return ONLY valid JSON."""
             passed = review.get("verdict", "pass") == "pass"
             feedback = review.get("revision_instruction") or review.get("reason", "")
         except Exception:
-            passed = True
-            feedback = "Output accepted"
+            self._log(f"⚠️ Review of {agent_name} could not be read. Continuing without a review.")
+            return True, ""
 
         self._log(f"Review verdict for {agent_name}: {'✅ PASS' if passed else '❌ FAIL — ' + feedback}")
         return passed, feedback
 
     def run(self, startup_idea: str):
+        start_run()
+
         # ── STEP 1: Decompose idea into tasks ──
         tasks = self.decompose_idea(startup_idea)
 
@@ -173,36 +175,59 @@ Return ONLY valid JSON."""
         })
 
         qa_agent = QAAgent()
-        qa_result = qa_agent.run(
-            html=engineer_result.get("html", ""),
-            pr_url=engineer_result.get("pr_url", ""),
-            commit_sha=engineer_result.get("commit_sha", ""),
-            marketing_copy=marketing_result,
-            product_spec=product_spec
-        )
+
+        def review():
+            return qa_agent.run(
+                html=engineer_result.get("html", ""),
+                pr_url=engineer_result.get("pr_url", ""),
+                commit_sha=engineer_result.get("commit_sha", ""),
+                marketing_copy=marketing_result,
+                product_spec=product_spec,
+                startup_idea=startup_idea,
+                github_status=engineer_result.get("github_status", "")
+            )
+
+        qa_result = review()
 
         # ── STEP 6: CEO handles QA verdict (Dynamic Decision-Making) ──
         if qa_result.get("verdict") == "fail":
-            issues = qa_result.get("issues", [])
-            self._log(f"QA FAILED! Issues: {issues}. Sending revision to Engineer...")
-            send_message(CEO, "engineer", "revision_request", {
-                "issues": issues,
-                "instruction": f"Revise HTML landing page to fix: {'; '.join(issues)}"
-            })
-            # Engineer revises
-            engineer_result = engineer_agent.revise(product_spec, issues)
-            send_message("engineer", CEO, "result", {"revised": True, "pr_url": engineer_result.get("pr_url")})
-            memory.store("engineer_output", {"pr_url": engineer_result.get("pr_url"), "revised": True}, "engineer")
-            self._log("Engineer revised HTML after QA feedback. ✅")
-        else:
+            html_issues = qa_result.get("html_issues", [])
+            copy_issues = qa_result.get("copy_issues", [])
+            self._log(f"QA FAILED! Issues: {qa_result.get('issues')}. Requesting revisions...")
+            if html_issues:
+                send_message(CEO, "engineer", "revision_request", {
+                    "issues": html_issues,
+                    "instruction": f"Revise HTML landing page to fix: {'; '.join(html_issues)}"
+                })
+                # Keep issue_url etc. from the first attempt
+                engineer_result = {**engineer_result, **engineer_agent.revise(product_spec, html_issues)}
+                send_message("engineer", CEO, "result", {"revised": True, "pr_url": engineer_result.get("pr_url")})
+                memory.store("engineer_output", {"pr_url": engineer_result.get("pr_url"), "revised": True}, "engineer")
+            if copy_issues:
+                send_message(CEO, "marketing", "revision_request", {
+                    "issues": copy_issues,
+                    "instruction": f"Revise the marketing copy to fix: {'; '.join(copy_issues)}"
+                })
+                marketing_result = marketing_agent.revise(product_spec, copy_issues)
+                send_message("marketing", CEO, "result", {"revised": True, "copy": marketing_result})
+                memory.store("marketing_output", marketing_result, "marketing")
+            if html_issues or copy_issues:
+                self._log("Revisions received. Asking QA to review again...")
+                qa_result = review()
+
+        if qa_result.get("verdict") == "pass":
             self._log("QA PASSED ✅ — All outputs accepted.")
+        else:
+            self._log(f"QA did not pass ({qa_result.get('verdict')}). Remaining issues: {qa_result.get('issues')}")
 
         # ── STEP 7: Final Slack Summary from CEO ──
+        github_status = engineer_result.get("github_status")
+        launched = github_status == "created" and qa_result.get("verdict") == "pass"
         final_summary = {
             "startup": startup_idea,
-            "pr_url": engineer_result.get("pr_url", "N/A"),
+            "pr_url": engineer_result.get("pr_url") or "not created",
             "tagline": marketing_result.get("tagline", ""),
-            "status": "Launch Complete ✅",
+            "status": "Launch Complete ✅" if launched else "Finished with open items",
             "qa_verdict": qa_result.get("verdict", "pass"),
             "ethics_score": qa_result.get("ethics_score", "N/A")
         }
@@ -227,5 +252,11 @@ Return ONLY valid JSON."""
             "product_spec": product_spec,
             "engineer_result": engineer_result,
             "marketing_result": marketing_result,
-            "qa_result": qa_result
+            "qa_result": qa_result,
+            "delivery": {
+                "GitHub issue": engineer_result.get("issue_status"),
+                "GitHub PR": github_status,
+                "Email": marketing_agent.email_status,
+                "Slack": marketing_agent.slack_status
+            }
         }

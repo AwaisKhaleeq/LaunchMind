@@ -22,6 +22,13 @@ HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 }
 
+def _has_key(name: str, key: str) -> bool:
+    if key and not key.startswith("your_"):
+        return True
+    syslog("Scraper", f"{name} skipped: no API key in .env", "warning")
+    return False
+
+
 def _delay():
     time.sleep(random.uniform(3, 7))
 
@@ -39,6 +46,9 @@ def scrape_duckduckgo_search(query: str, num_results: int = 15) -> list[dict]:
     try:
         url = f"https://html.duckduckgo.com/html/?q={requests.utils.quote(query)}"
         r = requests.get(url, headers=HEADERS, timeout=15)
+        if r.status_code != 200:
+            syslog("Scraper", f"DuckDuckGo blocked the search (HTTP {r.status_code}, human check). Try again later.", "warning")
+            return []
         soup = BeautifulSoup(r.text, "html.parser")
 
         # Extract organic result titles + URLs
@@ -86,6 +96,7 @@ def scrape_apollo_b2b(keyword: str, location: str = "Pakistan") -> list[dict]:
     """Scrape B2B contacts via Apollo.io."""
     syslog("Scraper", f"Apollo: {keyword} in {location}")
     leads = []
+    if not _has_key("Apollo", APOLLO_API_KEY): return []
     try:
         url = "https://api.apollo.io/v1/mixed_people/search"
         headers = {
@@ -138,7 +149,7 @@ def scrape_apify_google_maps(keyword: str, location: str = "Pakistan", max_resul
     """Scrape Google Maps via Apify."""
     syslog("Scraper", f"Apify Maps: {keyword} in {location}")
     leads = []
-    if not APIFY_API_KEY: return []
+    if not _has_key("Apify", APIFY_API_KEY): return []
     
     try:
         # Using a standard Google Maps Scraper Actor on Apify
@@ -173,7 +184,7 @@ def scrape_rapidapi_linkedin(keyword: str, location: str = "Pakistan") -> list[d
     """Scrape LinkedIn via RapidAPI."""
     syslog("Scraper", f"RapidAPI LinkedIn: {keyword}")
     leads = []
-    if not RAPIDAPI_KEY: return []
+    if not _has_key("RapidAPI", RAPIDAPI_KEY): return []
     
     try:
         url = "https://linkedin-api8.p.rapidapi.com/search-companies"

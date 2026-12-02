@@ -190,7 +190,14 @@ def get_lead(lead_id: int) -> dict | None:
     return dict(row) if row else None
 
 
-def get_leads(status=None, mode=None, product_id=None, limit=100) -> list[dict]:
+def get_max_lead_id() -> int:
+    conn = get_conn()
+    max_id = conn.execute("SELECT COALESCE(MAX(id), 0) FROM leads").fetchone()[0]
+    conn.close()
+    return max_id
+
+
+def get_leads(status=None, mode=None, product_id=None, limit=100, after_id=None) -> list[dict]:
     conn = get_conn()
     query = "SELECT l.*, d.stage FROM leads l LEFT JOIN deals d ON l.id=d.lead_id WHERE 1=1"
     params = []
@@ -203,6 +210,9 @@ def get_leads(status=None, mode=None, product_id=None, limit=100) -> list[dict]:
     if product_id:
         query += " AND l.product_id=?"
         params.append(product_id)
+    if after_id is not None:
+        query += " AND l.id>?"
+        params.append(after_id)
     query += " ORDER BY l.created_at DESC LIMIT ?"
     params.append(limit)
     rows = conn.execute(query, params).fetchall()

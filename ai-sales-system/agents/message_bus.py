@@ -15,6 +15,9 @@ from rich.box import ROUNDED
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "agent_messages.db")
 
 
+_run_start_id = 0  # messages up to this id belong to earlier runs
+
+
 def _get_conn():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
@@ -40,6 +43,14 @@ def init_message_bus():
     conn.commit()
     conn.close()
     print("[MessageBus] Initialized OK")
+
+
+def start_run():
+    """Mark the start of a run, so the printed log shows only this run. History stays in the DB."""
+    global _run_start_id
+    conn = _get_conn()
+    _run_start_id = conn.execute("SELECT COALESCE(MAX(id), 0) FROM agent_messages").fetchone()[0]
+    conn.close()
 
 
 def send_message(from_agent: str, to_agent: str, message_type: str,
@@ -127,10 +138,10 @@ def get_latest_message(to_agent: str, message_type: str = None) -> dict | None:
     return None
 
 
-def get_all_messages() -> list[dict]:
+def get_all_messages(after_id: int = 0) -> list[dict]:
     """Get the full message log — for demo/evaluator visibility."""
     conn = _get_conn()
-    rows = conn.execute("SELECT * FROM agent_messages ORDER BY id ASC").fetchall()
+    rows = conn.execute("SELECT * FROM agent_messages WHERE id>? ORDER BY id ASC", (after_id,)).fetchall()
     conn.close()
     messages = []
     for row in rows:
@@ -141,14 +152,14 @@ def get_all_messages() -> list[dict]:
 
 
 def print_full_message_log():
-    """Print the entire agent message log in a beautiful table."""
-    table = Table(title="📋 FULL AGENT MESSAGE LOG", box=ROUNDED, header_style="bold magenta")
+    """Print the current run's agent message log in a beautiful table."""
+    table = Table(title="📋 AGENT MESSAGE LOG (THIS RUN)", box=ROUNDED, header_style="bold magenta")
     table.add_column("Time", style="dim cyan")
     table.add_column("From ➔ To", style="bold white")
     table.add_column("Type", style="yellow")
     table.add_column("Payload Summary", style="italic white")
 
-    for msg in get_all_messages():
+    for msg in get_all_messages(after_id=_run_start_id):
         # Truncate payload for clean table view
         payload_str = json.dumps(msg['payload'])
         if len(payload_str) > 60:

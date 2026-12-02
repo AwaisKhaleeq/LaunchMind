@@ -32,7 +32,7 @@ def print_banner():
 def print_step(agent, activity):
     """Prints a step with a spinner."""
     color = AGENT_COLORS.get(agent.lower(), "white")
-    console.print(f"[{color}]●[/{color}] [bold white]{agent.upper()}:[/bold white] {activity}...", end="\r")
+    console.print(f"[{color}]●[/{color}] [bold white]{agent.upper()}:[/bold white] {activity}...")
 
 def print_message(from_agent, to_agent, msg_type, payload):
     """Prints a message in a beautiful panel."""
@@ -81,17 +81,47 @@ def show_spinner(text, duration=2):
     with console.status(f"[bold yellow]{text}...", spinner="dots"):
         time.sleep(duration)
 
+def print_preflight(results):
+    """Prints the result of each connection check."""
+    icons = {"ok": "✅", "failed": "❌", "skipped": "⏭️"}
+    console.print("[bold]Connection check[/bold] (nothing is posted)")
+    for name, (status, detail) in results.items():
+        console.print(f"  {icons[status]} {name}: {detail}", markup=False)
+    console.print()
+
 def print_final_summary(results):
-    """Prints the final execution summary table."""
+    """Prints what really happened in each step."""
     table = Table(title="🚀 Final Startup Launch Summary", box=ROUNDED, header_style="bold blue")
     table.add_column("Agent", style="cyan")
     table.add_column("Output / Result", style="white")
 
-    table.add_row("Product", "Value Prop: " + results.get('product_spec', {}).get('value_proposition', 'N/A'))
-    table.add_row("Engineer", f"GitHub PR Created: [link={results.get('engineer_result', {}).get('pr_url')}]View PR[/link]")
-    table.add_row("Marketing", "Copy generated (see log above for email / Slack delivery)")
-    table.add_row("QA", f"Verdict: {results.get('qa_result', {}).get('verdict', 'N/A').upper()}")
+    engineer = results.get("engineer_result", {})
+    qa = results.get("qa_result", {})
+    delivery = results.get("delivery", {})
+    icons = {"created": "✅", "sent": "✅", "failed": "❌", "skipped": "⏭️"}
+
+    table.add_row("Product", Text("Value Prop: " + str(results.get("product_spec", {}).get("value_proposition", "N/A"))))
+    for name, status in delivery.items():
+        line = f"{icons.get(status, '❔')} {status}"
+        url = {"GitHub PR": engineer.get("pr_url"), "GitHub issue": engineer.get("issue_url")}.get(name)
+        table.add_row(name, Text(f"{line} {url}" if url else line))
+    table.add_row("QA", f"Verdict: {str(qa.get('verdict', 'N/A')).upper()} | Ethics: {qa.get('ethics_score', 'N/A')}/10")
+    for issue in qa.get("issues") or []:
+        table.add_row("", Text(f"- {issue}"))
 
     console.print("\n")
     console.print(table)
-    console.print("\n[bold green]✅ MISSION ACCOMPLISHED! Startup build successful.[/bold green]\n")
+
+    failed = [n for n, s in delivery.items() if s == "failed"]
+    skipped = [n for n, s in delivery.items() if s == "skipped"]
+    if failed:
+        console.print(f"\n[bold red]❌ RUN FINISHED WITH FAILURES: {', '.join(failed)}[/bold red]")
+    elif qa.get("verdict") != "pass":
+        console.print("\n[bold yellow]⚠️ RUN FINISHED, BUT QA DID NOT PASS[/bold yellow]")
+    elif skipped:
+        console.print("\n[bold green]✅ RUN FINISHED[/bold green]")
+    else:
+        console.print("\n[bold green]✅ MISSION ACCOMPLISHED! Every step succeeded.[/bold green]")
+    if skipped:
+        console.print(f"[dim]Skipped: {', '.join(skipped)}[/dim]")
+    console.print()

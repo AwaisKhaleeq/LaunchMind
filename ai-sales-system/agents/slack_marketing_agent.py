@@ -31,7 +31,22 @@ def _llm(prompt: str) -> str:
 
 
 class SlackMarketingAgent:
-    def _generate_copy(self, spec: dict) -> dict:
+    def __init__(self):
+        self.email_status = "skipped"   # sent | failed | skipped
+        self.slack_statuses = []        # one entry per post: sent | failed | skipped
+
+    @property
+    def slack_status(self) -> str:
+        if "failed" in self.slack_statuses:
+            return "failed"
+        return "sent" if "sent" in self.slack_statuses else "skipped"
+
+    def revise(self, spec: dict, issues: list) -> dict:
+        """Rewrite the copy based on QA feedback. Nothing is sent."""
+        print("\n🔄 [MARKETING AGENT] Revising copy based on QA feedback...")
+        return self._generate_copy(spec, "FIX THESE PROBLEMS:\n" + "\n".join(f"- {i}" for i in issues))
+
+    def _generate_copy(self, spec: dict, focus: str = "") -> dict:
         prompt = f"""You are a Growth Marketing Manager. Based on this product spec:
 {json.dumps(spec, indent=2)}
 
@@ -41,6 +56,10 @@ Generate:
 3. "email_subject": Subject for a cold outreach email
 4. "email_body": HTML body for the cold outreach email
 5. "social_posts": String array of 3 social media drafts
+
+Do NOT invent URLs, domains, testimonials, statistics or customers. Include no links.
+Do not claim the product is already available.
+{focus}
 
 Return ONLY a valid JSON object."""
 
@@ -60,6 +79,7 @@ Return ONLY a valid JSON object."""
     def _send_email(self, subject: str, html_body: str, to_email: str) -> bool:
         if config.GMAIL_APP_PASSWORD in ("", "your_app_password_here") or config.GMAIL_ADDRESS == "your_email@gmail.com":
             print("⚠️ [MARKETING] Warning: Gmail is not configured. Skipping email.")
+            self.email_status = "skipped"
             return False
         print(f"   📧 Sending real email to {to_email}...")
         try:
@@ -74,26 +94,33 @@ Return ONLY a valid JSON object."""
             server.sendmail(config.GMAIL_ADDRESS, to_email, msg.as_string())
             server.quit()
             print("   ✅ Email sent successfully.")
+            self.email_status = "sent"
             return True
         except Exception as e:
             print(f"   ❌ Email failed: {e}")
+            self.email_status = "failed"
             return False
 
     def post_final_summary(self, summary_info: dict, pr_url: str) -> bool:
         """Used by CEO at the very end to post Block Kit message to Slack."""
         if not SLACK_TOKEN:
             print("⚠️ [MARKETING] Warning: SLACK_BOT_TOKEN not found. Skipping Slack post.")
+            self.slack_statuses.append("skipped")
             return False
 
         tagline = summary_info.get("tagline", "New Launch")
-        desc = f"We just finished a full MAS run for: {summary_info.get('startup', 'Unknown')}"
+        if "startup" in summary_info:
+            desc = f"MAS run finished for: {summary_info['startup']}"
+        else:
+            desc = summary_info.get("description") or "Marketing copy is ready."
+        pr_text = f"<{pr_url}|View PR>" if pr_url else "not created"
 
         payload = {
             "channel": "#launches",
             "blocks": [
                 {
                     "type": "header",
-                    "text": {"type": "plain_text", "text": "🚀 LaunchMind Startup Shipped: " + tagline}
+                    "text": {"type": "plain_text", "text": ("🚀 LaunchMind: " + tagline)[:150]}
                 },
                 {
                     "type": "section",
@@ -102,8 +129,8 @@ Return ONLY a valid JSON object."""
                 {
                     "type": "section",
                     "fields": [
-                        {"type": "mrkdwn", "text": f"*GitHub PR:* <{pr_url}|View PR>"},
-                        {"type": "mrkdwn", "text": f"*QA Status:* {summary_info.get('qa_verdict', 'pass').upper()}"}
+                        {"type": "mrkdwn", "text": f"*GitHub PR:* {pr_text}"},
+                        {"type": "mrkdwn", "text": f"*QA Status:* {summary_info.get('qa_verdict', 'pending').upper()}"}
                     ]
                 }
             ]
@@ -116,9 +143,11 @@ Return ONLY a valid JSON object."""
         )
         if r.status_code == 200 and r.json().get("ok"):
             print("   💬 Slack message posted successfully via Block Kit!")
+            self.slack_statuses.append("sent")
             return True
         else:
             print(f"   ❌ Slack API Error: {r.text}")
+            self.slack_statuses.append("failed")
             return False
 
     def run(self, spec: dict, pr_url: str = "") -> dict:
