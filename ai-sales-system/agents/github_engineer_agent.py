@@ -98,16 +98,23 @@ Return ONLY the raw HTML code. Do NOT wrap it in ```html markdown fences."""
             print(f"❌ GitHub API Error (Create Branch): {r.text}")
             return "", ""
 
-        # 3. Commit file
+        # 3. Commit file. GitHub only accepts an update together with the current file's sha.
+        file_url = f"https://api.github.com/repos/{REPO}/contents/index.html"
+        r = requests.get(file_url, headers=headers, params={"ref": branch_name})
+        if r.status_code not in (200, 404):
+            print(f"❌ GitHub API Error (Read File): {r.text}")
+            return "", ""
+        existing = {"sha": r.json()["sha"]} if r.status_code == 200 else {}
         content_b64 = base64.b64encode(html_content.encode("utf-8")).decode("utf-8")
         r = requests.put(
-            f"https://api.github.com/repos/{REPO}/contents/index.html",
+            file_url,
             headers=headers,
             json={
                 "message": "feat: Add initial landing page via autonomous Engineer Agent",
                 "content": content_b64,
                 "branch": branch_name,
-                "committer": {"name": "EngineerAgent", "email": "agent@launchmind.ai"}
+                "committer": {"name": "EngineerAgent", "email": "agent@launchmind.ai"},
+                **existing
             }
         )
         if r.status_code not in [200, 201]:

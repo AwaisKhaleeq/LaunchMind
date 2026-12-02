@@ -24,7 +24,7 @@ AGENT = "marketing"
 SLACK_TOKEN = os.environ.get("SLACK_BOT_TOKEN", "")
 
 
-from agents.ai_router import ai_call
+from agents.ai_router import ai_call, ask_for_json
 
 def _llm(prompt: str) -> str:
     return ai_call(prompt)
@@ -63,18 +63,7 @@ Do not claim the product is already available.
 
 Return ONLY a valid JSON object."""
 
-        response = _llm(prompt)
-        response = response.replace("```json", "").replace("```", "").strip()
-        try:
-            return json.loads(response)
-        except Exception:
-            return {
-                "tagline": "Automate your sales pipeline effortlessly.",
-                "description": "ConvoSol AI Sales OS finds and emails leads automatically.",
-                "email_subject": "Automate your lead generation today",
-                "email_body": "<p>Hi there,</p><p>We can help you automate sales. Reply to book a call.</p>",
-                "social_posts": ["Just launched our new AI sales agent! #AI #Sales", "Stop manual prospecting.", "Try ConvoSol today."]
-            }
+        return ask_for_json(_llm, prompt, "tagline", "marketing copy")
 
     def _send_email(self, subject: str, html_body: str, to_email: str) -> bool:
         if config.GMAIL_APP_PASSWORD in ("", "your_app_password_here") or config.GMAIL_ADDRESS == "your_email@gmail.com":

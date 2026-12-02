@@ -14,7 +14,7 @@ import requests
 
 AGENT = "product"
 
-from agents.ai_router import ai_call
+from agents.ai_router import ai_call, ask_for_json
 
 def _llm(prompt: str) -> str:
     return ai_call(prompt)
@@ -50,32 +50,7 @@ Return a JSON object with EXACTLY these fields:
 
 Return ONLY valid JSON. Be specific and concrete, not generic."""
 
-        response = _llm(prompt)
-        response = response.replace("```json", "").replace("```", "").strip()
-        try:
-            return json.loads(response)
-        except Exception:
-            # Fallback spec for the AI Sales OS idea
-            return {
-                "value_proposition": "ConvoSol AI Sales OS autonomously finds leads, researches prospects, and sends hyper-personalized outreach so freelancers close deals without lifting a finger.",
-                "personas": [
-                    {"name": "Awais", "role": "Freelance AI Automation Developer", "pain_point": "Spends hours manually finding and emailing cold leads instead of building."},
-                    {"name": "Sara", "role": "Solo SaaS Founder", "pain_point": "No time or budget for a dedicated SDR team."},
-                    {"name": "Ahmed", "role": "Digital Agency Owner", "pain_point": "Inconsistent outreach pipeline causing revenue fluctuations."}
-                ],
-                "features": [
-                    {"name": "Autonomous Lead Scraping", "description": "Parallel scraping from Apollo, Apify, and LinkedIn.", "priority": 1},
-                    {"name": "AI Website Audit", "description": "Analyzes prospect websites to find automation gaps.", "priority": 2},
-                    {"name": "ROI-Focused Email Drafting", "description": "Generates cold emails with specific ROI numbers.", "priority": 3},
-                    {"name": "Auto Follow-Up Pipeline", "description": "Schedules and sends follow-ups autonomously.", "priority": 4},
-                    {"name": "Real-Time Dashboard", "description": "Premium glassmorphism dashboard with 10 tabs.", "priority": 5}
-                ],
-                "user_stories": [
-                    "As a freelancer, I want to automatically find 50 qualified leads/day so that I can focus on closing rather than prospecting.",
-                    "As an agency owner, I want AI-written emails with real ROI calculations so that my outreach converts better than generic templates.",
-                    "As a solo founder, I want a smart inbox that shows replied leads so that I never miss a hot opportunity."
-                ]
-            }
+        return ask_for_json(_llm, prompt, "value_proposition", "product spec")
 
     def run(self, task: dict) -> dict:
         """Receive task from CEO and generate product spec."""

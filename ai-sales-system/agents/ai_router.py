@@ -176,6 +176,20 @@ def ai_call(prompt: str, system: str = "", temperature: float = 0.7, prefer: str
     raise RuntimeError(f"All AI providers failed: {last_err}")
 
 
+def ask_for_json(ask, prompt: str, required: str, what: str) -> dict:
+    """Ask for a JSON object, once more if the answer is unreadable, then fail.
+    Never replaced by sample text: that would put another product into a real launch."""
+    for _ in range(2):
+        reply = ask(prompt)
+        try:
+            data = json.loads(reply[reply.find("{"):reply.rfind("}") + 1])
+        except ValueError:
+            continue
+        if data.get(required):
+            return data
+    raise RuntimeError(f"The AI returned an unreadable {what} twice. Please run again.")
+
+
 def ai_json(prompt: str, system: str = "", prefer: str = None) -> dict:
     """Call AI and parse JSON response."""
     system_with_json = (system + "\n\nIMPORTANT: Respond with ONLY valid JSON, no markdown, no explanation.").strip()
